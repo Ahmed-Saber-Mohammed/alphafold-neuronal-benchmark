@@ -1,0 +1,3 @@
+pdb_id,arm,reason
+10RJ,afm_v2,"GPU out of memory on Tesla T4 (15 GB). 1776 residues; ColabFold requested a single 10.49 GiB allocation and died with RESOURCE_EXHAUSTED at 2026-12-29 00:11 UTC. No structure was produced. This is a compute failure, not a prediction failure: the model never ran, so it is not evidence for or against any hypothesis. The MSA was computed and is retained. See PROTOCOL_RUNS.md 2026-12-29."
+10RJ,afm_v3,"GPU out of memory on Tesla T4 (15 GB). Same cause and same run as the afm_v2 entry; 10RJ failed identically in both arms, so the paired v2.2-vs-v2.3 contrast stays balanced at n=9. See PROTOCOL_RUNS.md 2026-12-29."
