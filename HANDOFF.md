@@ -462,12 +462,11 @@ Rebuild the Arabic explainer after editing `paper/EXPLAINER_AR.html`:
    it to `paper/authors.json` if she is to be a corresponding author too.
 3. **The "Use of AI Assistance" section** was drafted but the user has not
    reviewed it. It carries their name — it should not ship unexamined.
-4. **Funding.** The paper now carries a Funding section with a
-   `[TO FILL: funding statement]` marker. The journal requires the section, and
-   the usual wording for unfunded work — "this research received no specific
-   grant from any funding agency in the public, commercial, or not-for-profit
-   sectors" — is a factual claim about grants that only the authors can make.
-   Replace the marker with the grant numbers, or with that sentence.
+4. **Funding -- settled 2027-01-01.** The authors confirmed the work was
+   unfunded. The Funding section now carries the standard sentence; there is no
+   marker left there. If a departmental allocation, studentship or compute credit
+   is identified later it has to be declared in that section.
+
 5. **ORCID iDs — not a manuscript item.** Checked 2027-01-01: "orcid" appears
    nowhere in `paper.tex` or `authors.json`, and the OUP class defines no
    `\orcid` command. It is collected by the submission system's author form, not
