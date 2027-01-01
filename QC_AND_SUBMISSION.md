@@ -1518,3 +1518,28 @@ manuscript, so it never belonged beside the `\awaiting` markers.
 **State:** one marker left, the data repository DOI, in the live availability
 section and again in the inactive structured-abstract branch. Gates `11`/`12`/`17`
 exit 0; `17 --submission-ready` exits 1 on that one marker. 10 pages.
+
+## 2027-01-01 — Availability without an archive deposit; paper complete
+
+The author decided against depositing to Zenodo. The DOI marker could not simply
+be deleted — the sentence around it promised an archive — so the availability
+section was rewritten to say what is actually true: the code, pre-registration,
+exclusion log, benchmark set, interface features, homology measurement and
+arrangement-error self-tests are public at the GitHub repository, and the 1,598
+predicted structure files (3.6 GB) are too large to distribute with the code and
+are available from the authors on request. The same marker in the inactive
+structured-abstract branch was replaced too; it is live LaTeX and the gates check it.
+
+**Flagged in the source and in HANDOFF, not in the paper:** on-request availability
+for primary data is no longer accepted by a number of journals, and a GitHub URL is
+not a citable archive — a branch can be force-pushed and a repository deleted. That
+is a submission-time decision, not a defect in the draft going to the supervisor.
+The unpublished v1.0.0 draft release is still on GitHub if a DOI is wanted later.
+
+The URL had to be moved to the section's closing sentence a second time. Mid-
+paragraph it lands at the column foot and splits across the page — page 8 ended
+"are at https://github." with the remainder on page 9.
+
+**State: zero unfilled markers.** `11`, `12`, `17`, `17 --submission-ready` and `22`
+all exit 0. No overfull box that is not the class's own. Paper 10 pages, supplement
+6 pages, one float per page on 4 through 9.

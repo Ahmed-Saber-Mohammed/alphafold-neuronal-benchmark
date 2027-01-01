@@ -221,7 +221,7 @@ memorisation. Across five seeds, two of five targets varied by more than 0.27 in
 enough to flip a CAPRI classification, which bounds what differences of this size can
 mean.\\
 \textbf{Availability and implementation:} All scripts, the frozen pre-registration, the
-complete exclusion log and the benchmark set are released at \awaiting{data repository DOI}.\\
+complete exclusion log and the benchmark set are at \url{https://github.com/Ahmed-Saber-Mohammed/alphafold-neuronal-benchmark}.\\
 \textbf{Contact:} \href{mailto:ahmed.yousef@ejust.edu.eg}{\texttt{ahmed.yousef@ejust.edu.eg}}\\
 \textbf{Supplementary information:} Supplementary data are available at
 \emph{Bioinformatics} online.
@@ -1096,18 +1096,25 @@ changes.
 All scripts, the frozen pre-registration with its dated deviations, the complete
 exclusion log for all 1{,}073 screened candidates, the benchmark set, the computed
 interface features, the training-window homology measurement and the arrangement-error
-%% Two locations, deliberately, because they are not interchangeable. The GitHub
-%% repository is where the code is read and where issues are raised, but a branch
-%% can be force-pushed or the repository deleted, so it is not citable. The archive
-%% is the frozen, versioned copy a reader five years from now can still resolve,
-%% and it is also where the 3.6 GB of predicted structures live -- those are too
-%% large for git and are deliberately untracked there.
-measurement with its self-tests are archived together with the predicted
-structures at \awaiting{data repository DOI}. Reference structures are from the RCSB PDB
+%% The predicted structures are stated separately and honestly. They are 1,598
+%% files totalling 3.6 GB, which is past what a git repository should carry, so
+%% they are not in the repository and the sentence does not imply they are.
+%% "Available from the authors on request" is the accurate wording for them and
+%% the only one available while no archive deposit exists. NOTE FOR SUBMISSION:
+%% several journals no longer accept on-request availability for primary data. If
+%% the target journal is one of them, deposit the predictions in an archive that
+%% mints a DOI and name it here. scripts/23_make_deposit.py assembles the package
+%% and deposit/PREDICTIONS_MANIFEST.csv lists every file to upload.
+%% The URL goes LAST, and this is the second time. Set mid-paragraph it lands at
+%% the foot of the column and breaks across the page -- page 8 ended "are at
+%% https://github." with the rest on page 9, which is not a URL anyone can copy.
+%% As the closing sentence it sits well inside page 9 and breaks only at a slash.
+measurement with its self-tests are released publicly, together with the prepared
+AlphaFold Server inputs for the unrun AlphaFold~3 arm. The predicted structures
+themselves, 1{,}598 files totalling 3.6\,GB, are too large to distribute with the
+code and are available from the authors on request. Reference structures are from the RCSB PDB
 under their accession codes. Predictions are produced with ColabFold using the exact settings in
-Section~\ref{subsec:protocol}. The prepared AlphaFold Server inputs for the unrun
-AlphaFold~3 arm are released alongside them. The working repository, where the
-code is browsed and issues are raised, is at
+Section~\ref{subsec:protocol}. Everything released is at
 \url{https://github.com/Ahmed-Saber-Mohammed/alphafold-neuronal-benchmark}.
 \end{sloppypar}
 
