@@ -195,3 +195,15 @@ Installed and working: gemmi 0.7.5, DockQ v2, tmtools, pandas 2.3.3, numpy 1.26.
 not that they are *true*. The AlphaFold 3 episode (`QC_AND_SUBMISSION.md`,
 2026-12-30) is what that looks like in practice — a benchmark announced in the
 title, with no predictions behind it, through seven passing checks.
+
+## Licence
+
+CC BY 4.0, covering everything here: the data, the analysis code, the figures
+and the manuscript sources. The full text is in `LICENSE`.
+
+Reference structures are from the RCSB PDB under their accession codes. They are
+not covered by this licence and are not redistributed here — `data/pdb/` is a
+local mirror and is untracked.
+
+Attribution under Section 3(a) is satisfied by a normal academic citation: cite
+the paper and the archived record.
