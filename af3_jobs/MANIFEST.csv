@@ -1,0 +1,30 @@
+job_name,pdb_id,n_chains,total_residues,chain_order
+7MRK_af3,7MRK,2,493,1:Amyloid-beta A4 protein;2:Contactin-4
+8EGW_af3,8EGW,2,784,1:Protocadherin-16;2:Protocadherin Fat 4
+8E51_af3,8E51,2,473,1:Protocadherin-15;2:Cadherin-23
+7MRS_af3,7MRS,2,497,1:Contactin-4;2:Amyloid-beta A4 protein
+9N4T_af3,9N4T,2,1433,"1:Glutamate receptor ionotropic, kainate 2;2:Neuropilin and tolloid-like protein 2"
+8G81_af3,8G81,2,1340,1:Neuroligin-2;2:Neurexin-1
+10RJ_af3,10RJ,3,1776,"1:Neuropilin-1;2:Isoform VEGF-1 of Vascular endothelial growth factor A, long form;3:Vascular endothelial growth factor receptor 2"
+7MRN_af3,7MRN,2,483,1:Contactin-5;2:N-APP
+9AZ3_af3,9AZ3,2,589,1:Laminin subunit gamma-1;2:Netrin-4
+7ZA3_af3,7ZA3,2,732,1:Glypican-3;2:Netrin receptor UNC5D
+7ZA1_af3,7ZA1,2,732,1:Netrin receptor UNC5D;2:Glypican-3
+7Y4Q_af3,7Y4Q,2,1246,1:Plexin-A1;2:Semaphorin 6D
+7OL4_af3,7OL4,2,1209,1:Contactin-1;2:Neurofascin
+9OUA_af3,9OUA,2,674,1:Netrin-1;2:Netrin receptor UNC5B
+6Z3J_af3,6Z3J,2,213,1:Growth/differentiation factor 5;2:RGM domain family member B
+6POL_af3,6POL,2,253,1:Roundabout homolog 3;2:Protein kinase C-binding protein NELL1
+6JBU_af3,6JBU,2,623,1:Adhesion G protein-coupled receptor L3;2:Leucine-rich repeat transmembrane protein FLRT3
+6PNP_af3,6PNP,2,362,1:Neurexin-1;2:Neurexophilin-1
+5E5U_af3,5E5U,2,463,1:Receptor-type tyrosine-protein phosphatase gamma;2:Contactin-6
+4XXW_af3,4XXW,2,451,1:Protocadherin-15;2:Cadherin-23
+5E5R_af3,5E5R,2,458,1:Receptor-type tyrosine-protein phosphatase gamma;2:Contactin-3
+6POG_af3,6POG,2,363,1:Roundabout homolog 3;2:Protein kinase C-binding protein NELL2
+6Z3G_af3,6Z3G,2,223,1:Growth/differentiation factor 5;2:Repulsive guidance molecule A
+6N2E_af3,6N2E,2,593,1:Protocadherin-15;2:Cadherin-23
+6FKM_af3,6FKM,2,1293,"1:Plexin A, isoform A;2:MIP07328p"
+5X83_af3,5X83,2,323,1:Netrin receptor DCC;2:Netrin receptor DCC
+5XEQ_af3,5XEQ,2,895,1:Neuroligin-2;2:MAM domain-containing glycosylphosphatidylinositol anchor protein 1
+7NE1_af3,7NE1,2,798,1:Netrin-1;2:Neogenin
+4YEB_af3,4YEB,2,691,1:Latrophilin-3;2:Fibronectin leucine rich transmembrane protein 3
