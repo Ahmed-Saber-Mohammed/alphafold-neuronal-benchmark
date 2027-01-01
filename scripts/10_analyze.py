@@ -1,0 +1,744 @@
+#!/usr/bin/env python3
+"""
+10_analyze.py
+
+Pre-registered analysis (PREREGISTRATION.md §6). Produces every number and figure
+the paper reports. Run only after 09_score_predictions.py.
+
+Outputs:
+  results/table1_dataset.csv
+  results/table2_per_target.csv
+  results/table3_summary_by_arm.csv
+  results/table4_covariates.csv
+  results/stats_report.md          <- every number quoted in the paper
+  figures/fig1_accuracy.png
+  figures/fig2_interface_vs_global.png
+  figures/fig3_confidence.png
+  figures/fig4_leakage_and_covariates.png
+
+Every estimate carries a bootstrap 95% CI. Nothing is reported without n.
+"""
+import json
+import sys
+from itertools import combinations
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+#: Proxy handles, for the panels whose marks are drawn by scatter() in a
+#: loop and so carry no label matplotlib's legend can find.
+from matplotlib.lines import Line2D
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+RES = ROOT / "results"
+FIG = ROOT / "figures"
+RES.mkdir(exist_ok=True)
+FIG.mkdir(exist_ok=True)
+
+RNG = np.random.default_rng(0)
+NBOOT = 10000
+ACCEPT = 0.23
+CONFIDENT = 0.80          # ipTM above this = "model says it is confident"
+
+plt.rcParams.update({
+    "figure.dpi": 150, "savefig.dpi": 300, "font.size": 9,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.alpha": 0.25, "grid.linewidth": 0.5,
+})
+PAL = {"afm_v2": "#4C72B0", "afm_v3": "#DD8452", "af3": "#55A868"}
+LBL = {"afm_v2": "AF-Multimer v2.2", "afm_v3": "AF-Multimer v2.3", "af3": "AlphaFold 3",
+       "afm_v3_tmpl": "AF-Multimer v2.3 (templates ON)"}
+
+
+# ---------------------------------------------------------------- helpers
+def boot_ci(x, fn=np.median, n=NBOOT, alpha=0.05):
+    x = np.asarray([v for v in x if v is not None and not (isinstance(v, float) and np.isnan(v))])
+    if len(x) < 3:
+        return (np.nan, np.nan, np.nan)
+    stat = fn(x)
+    idx = RNG.integers(0, len(x), size=(n, len(x)))
+    bs = np.array([fn(x[i]) for i in idx])
+    lo, hi = np.percentile(bs, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return (float(stat), float(lo), float(hi))
+
+
+def fmt(t, d=3):
+    s, lo, hi = t
+    if np.isnan(s):
+        return "n/a"
+    return f"{s:.{d}f} [{lo:.{d}f}, {hi:.{d}f}]"
+
+
+def prop_ci(k, n):
+    if n == 0:
+        return (np.nan, np.nan, np.nan)
+    lo, hi = stats.beta.ppf([0.025, 0.975], k + 0.5, n - k + 0.5)
+    return (k / n, float(np.nan_to_num(lo)), float(np.nan_to_num(hi, nan=1.0)))
+
+
+def auc_ci(y, s, n=NBOOT):
+    y = np.asarray(y, dtype=int)
+    s = np.asarray(s, dtype=float)
+    ok = ~np.isnan(s)
+    y, s = y[ok], s[ok]
+    if len(set(y.tolist())) < 2:
+        return (np.nan, np.nan, np.nan, len(y))
+
+    def _auc(yy, ss):
+        pos, neg = ss[yy == 1], ss[yy == 0]
+        if not len(pos) or not len(neg):
+            return np.nan
+        return float((np.sum(pos[:, None] > neg[None, :])
+                      + 0.5 * np.sum(pos[:, None] == neg[None, :]))
+                     / (len(pos) * len(neg)))
+    a = _auc(y, s)
+    bs = []
+    for _ in range(n):
+        i = RNG.integers(0, len(y), len(y))
+        v = _auc(y[i], s[i])
+        if not np.isnan(v):
+            bs.append(v)
+    if not bs:
+        return (a, np.nan, np.nan, len(y))
+    lo, hi = np.percentile(bs, [2.5, 97.5])
+    return (a, float(lo), float(hi), len(y))
+
+
+def spearman_ci(x, y, n=2000):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    ok = ~(np.isnan(x) | np.isnan(y))
+    x, y = x[ok], y[ok]
+    if len(x) < 4:
+        return (np.nan, np.nan, np.nan, np.nan, len(x))
+    r, p = stats.spearmanr(x, y)
+    bs = []
+    for _ in range(n):
+        i = RNG.integers(0, len(x), len(x))
+        if len(set(x[i])) > 2 and len(set(y[i])) > 2:
+            bs.append(stats.spearmanr(x[i], y[i]).statistic)
+    lo, hi = (np.percentile(bs, [2.5, 97.5]) if bs else (np.nan, np.nan))
+    return (float(r), float(lo), float(hi), float(p), len(x))
+
+
+def bh(ps):
+    ps = np.asarray(ps, float)
+    ok = ~np.isnan(ps)
+    q = np.full_like(ps, np.nan)
+    p = ps[ok]
+    o = np.argsort(p)
+    m = len(p)
+    adj = np.empty(m)
+    run = 1.0
+    for rank in range(m - 1, -1, -1):
+        run = min(run, p[o[rank]] * m / (rank + 1))
+        adj[o[rank]] = run
+    q[ok] = adj
+    return q
+
+
+# ---------------------------------------------------------------- main
+def main():
+    f = RES / "scores_per_target.csv"
+    if not f.exists():
+        sys.exit("results/scores_per_target.csv not found -- run 09_score_predictions.py first.\n"
+                 "Nothing in this script invents data; with no predictions there is nothing to analyse.")
+    T = pd.read_csv(f)
+    bs = pd.read_csv(DATA / "benchmark_set.csv")
+    feat = pd.read_csv(DATA / "interface_features.csv")
+
+    out = ["# Statistical report", "",
+           "Every number the paper quotes is generated by `scripts/10_analyze.py`.",
+           "Estimates are median [95% bootstrap CI] unless stated.", ""]
+
+    arms = [a for a in ["afm_v2", "afm_v3", "af3"] if a in set(T.arm)]
+    all_arms = arms + [a for a in ["afm_v3_tmpl"] if a in set(T.arm)]
+    out.append(f"Arms present: {', '.join(arms)}")
+    out.append("")
+
+    # ---------- Table 1: dataset ----------
+    t1 = bs.merge(feat, on="pdb_id", how="left")
+    t1.to_csv(RES / "table1_dataset.csv", index=False)
+
+    # ---------- Table 2: per target ----------
+    T.to_csv(RES / "table2_per_target.csv", index=False)
+
+    # ---------- Table 3: summary by arm x set ----------
+    rows = []
+    for arm in arms:
+        for setname in ["A_leakage_free", "B_training_overlap"]:
+            for tier in [["primary"], ["secondary_lowres"], ["control"]]:
+                s = T[(T.arm == arm) & (T["set"] == setname) & (T.tier.isin(tier))]
+                if not len(s):
+                    continue
+                dq = s.DockQ_best_interface.dropna()
+                k = int((dq >= ACCEPT).sum())
+                rows.append({
+                    "arm": arm, "set": setname, "tier": tier[0], "n": len(s),
+                    "median_DockQ": fmt(boot_ci(dq)),
+                    "mean_DockQ": fmt(boot_ci(dq, np.mean)),
+                    "success_rate_DockQ_ge_0.23": fmt(prop_ci(k, len(dq)), 3),
+                    "n_high": int((dq >= 0.80).sum()),
+                    "n_medium": int(((dq >= 0.49) & (dq < 0.80)).sum()),
+                    "n_acceptable": int(((dq >= 0.23) & (dq < 0.49)).sum()),
+                    "n_incorrect": int((dq < 0.23).sum()),
+                    "median_global_rmsd_A": fmt(boot_ci(s.global_rmsd_A.dropna()), 2),
+                    "median_tm": fmt(boot_ci(s.global_tm_score.dropna())),
+                })
+    # novelty strata within Set A primary
+    if "novelty_stratum" in T.columns and not T.novelty_stratum.isna().all():
+        for arm in arms:
+            for strat in ["A-novel", "A-homolog"]:
+                s = T[(T.arm == arm) & (T.tier == "primary")
+                      & (T.novelty_stratum == strat)]
+                dq = s.DockQ_best_interface.dropna()
+                if not len(dq):
+                    continue
+                k = int((dq >= ACCEPT).sum())
+                rows.append({
+                    "arm": arm, "set": "A_leakage_free", "tier": strat, "n": len(s),
+                    "median_DockQ": fmt(boot_ci(dq)),
+                    "mean_DockQ": fmt(boot_ci(dq, np.mean)),
+                    "success_rate_DockQ_ge_0.23": fmt(prop_ci(k, len(dq)), 3),
+                    "n_high": int((dq >= 0.80).sum()),
+                    "n_medium": int(((dq >= 0.49) & (dq < 0.80)).sum()),
+                    "n_acceptable": int(((dq >= 0.23) & (dq < 0.49)).sum()),
+                    "n_incorrect": int((dq < 0.23).sum()),
+                    "median_global_rmsd_A": fmt(boot_ci(s.global_rmsd_A.dropna()), 2),
+                    "median_tm": fmt(boot_ci(s.global_tm_score.dropna())),
+                })
+
+    t3 = pd.DataFrame(rows)
+    t3.to_csv(RES / "table3_summary_by_arm.csv", index=False)
+    out += ["## Table 3 — accuracy by arm and set", "", t3.to_markdown(index=False), ""]
+
+    # ---------- H1: interface vs global ----------
+    out += ["## H1 — interface-local vs global accuracy", ""]
+    for arm in arms:
+        s = T[(T.arm == arm) & (T.tier == "primary")].dropna(
+            subset=["DockQ_best_interface", "global_tm_score"])
+        if len(s) < 4:
+            out.append(f"- {LBL[arm]}: n={len(s)}, too few to test.")
+            continue
+        d = s.DockQ_best_interface.values - s.global_tm_score.values
+        w = stats.wilcoxon(s.DockQ_best_interface, s.global_tm_score) if len(s) >= 6 else None
+        r = spearman_ci(s.DockQ_best_interface, s.global_tm_score)
+        hi_dq_lo_glob = int(((s.DockQ_best_interface >= ACCEPT) &
+                             (s.global_rmsd_A > 5.0)).sum())
+        out += [
+            f"- **{LBL[arm]}** (n={len(s)}): median DockQ {fmt(boot_ci(s.DockQ_best_interface))}, "
+            f"median TM-score {fmt(boot_ci(s.global_tm_score))}.",
+            f"  - paired difference DockQ − TM: {fmt(boot_ci(d, np.median))}"
+            + (f"; Wilcoxon p = {w.pvalue:.4g}" if w else ""),
+            f"  - Spearman ρ(DockQ, TM) = {r[0]:.3f} [{r[1]:.3f}, {r[2]:.3f}], p = {r[3]:.4g}, n = {r[4]}",
+            f"  - targets with acceptable interface but global RMSD > 5 Å: "
+            f"{hi_dq_lo_glob}/{len(s)}  (the H1 signature, metric-based)",
+        ]
+    out.append("")
+
+    # ---- H1 the non-definitional way: fold accuracy vs arrangement accuracy ----
+    out += ["### H1 by direct measurement of arrangement (scripts/15)", "",
+            "DockQ is interface-local by construction, so DockQ > TM-score could be a",
+            "property of the metrics rather than of the models. The quantities below are",
+            "independent of that objection: per-chain TM measures whether each chain is",
+            "folded correctly, and the inter-chain rotation measures whether correctly",
+            "folded chains are correctly placed. Both are validated by construction in",
+            "`scripts/15_arrangement_error.py --self-test` (applied rotations are",
+            "recovered to 0.00°, and a hinge bend leaves 50-residue windows at 0.00 Å",
+            "while the whole chain moves to 10.91 Å).", ""]
+    if "median_chain_tm" not in T.columns or T.median_chain_tm.isna().all():
+        out.append("- arrangement columns absent; run `scripts/09` to populate them.")
+    else:
+        for arm in arms:
+            s = T[(T.arm == arm) & (T.tier == "primary")].dropna(subset=["median_chain_tm"])
+            if not len(s):
+                continue
+            out.append(f"- **{LBL[arm]}** (n={len(s)}):")
+            out.append(f"  - per-chain fold: median chain TM {fmt(boot_ci(s.median_chain_tm))}, "
+                       f"worst chain TM {fmt(boot_ci(s.min_chain_tm))}, "
+                       f"median per-chain RMSD {fmt(boot_ci(s.median_chain_rmsd_A.dropna()), 2)} Å")
+            if "max_interchain_rotation_deg" in s:
+                rot = s.max_interchain_rotation_deg.dropna()
+                shift = s.max_interchain_centroid_shift_A.dropna()
+                out.append(f"  - arrangement: median inter-chain rotation error "
+                           f"{fmt(boot_ci(rot), 1)}°, median centroid displacement "
+                           f"{fmt(boot_ci(shift), 1)} Å")
+                # the dissociation, stated as two independent measurements
+                good_fold = s[s.min_chain_tm >= 0.70]
+                k = int((good_fold.max_interchain_rotation_deg > 30).sum())
+                out.append(f"  - **folds right, arrangement wrong**: "
+                           f"{len(good_fold)}/{len(s)} targets have every chain folded "
+                           f"to TM ≥ 0.70; of those, {k} are misplaced by more than 30°")
+                rr = spearman_ci(s.min_chain_tm, s.max_interchain_rotation_deg)
+                out.append(f"  - Spearman ρ(worst chain TM, inter-chain rotation) = "
+                           f"{rr[0]:.3f} [{rr[1]:.3f}, {rr[2]:.3f}], p = {rr[3]:.4g}, n = {rr[4]} "
+                           f"(a weak correlation means fold quality and placement quality "
+                           f"are largely independent, which is the H1 claim)")
+            ws = [c for c in ("median_window_rmsd_w50_A", "median_window_rmsd_w100_A",
+                              "median_window_rmsd_w200_A") if c in s]
+            if ws:
+                # NB: split('_w')[1] matches the '_w' inside '_window_' first, so
+                # 'median_window_rmsd_w50_A' yielded the label 'indow'. Take the
+                # last field, which is the window size.
+                parts = [f"{c.split('_w')[-1].split('_')[0]}-residue windows: "
+                         f"{fmt(boot_ci(s[c].dropna()), 2)} Å" for c in ws]
+                out.append(f"  - within-chain multi-scale fit — {'; '.join(parts)}; "
+                           f"whole-chain median RMSD "
+                           f"{fmt(boot_ci(s.median_chain_rmsd_A.dropna()), 2)} Å")
+    out.append("")
+
+    # ---------- H2: confidence calibration ----------
+    out += ["## H2 — does the model's own confidence flag its failures?", ""]
+    for arm in arms:
+        s = T[(T.arm == arm) & (T.tier == "primary")].dropna(subset=["DockQ_best_interface"])
+        if len(s) < 4:
+            out.append(f"- {LBL[arm]}: n={len(s)}, too few.")
+            continue
+        y = (s.DockQ_best_interface >= ACCEPT).astype(int)
+        # pdockq2 and ipsae are pre-registered H2 measures; they were absent
+        # here only because scripts/09 did not extract them from the score JSON.
+        for var in ["iptm", "ptm", "ranking_score", "pdockq", "pdockq2",
+                    "ipsae", "iface_plddt", "mean_plddt"]:
+            if var not in s or s[var].isna().all():
+                continue
+            a, lo, hi, n = auc_ci(y, s[var])
+            out.append(f"- {LBL[arm]} — ROC-AUC of `{var}` for DockQ ≥ {ACCEPT}: "
+                       f"{a:.3f} [{lo:.3f}, {hi:.3f}] (n = {n})")
+        if "iface_pae" in s and not s.iface_pae.isna().all():
+            a, lo, hi, n = auc_ci(y, -s.iface_pae)   # lower PAE = more confident
+            out.append(f"- {LBL[arm]} — ROC-AUC of −`iface_pae`: {a:.3f} [{lo:.3f}, {hi:.3f}] (n = {n})")
+        if "iptm" in s:
+            cf = s[(s.iptm >= CONFIDENT) & (s.DockQ_best_interface < ACCEPT)]
+            conf_n = int((s.iptm >= CONFIDENT).sum())
+            out.append(f"- **confident failures** ({LBL[arm]}): {len(cf)} target(s) with "
+                       f"ipTM ≥ {CONFIDENT} but DockQ < {ACCEPT}, out of {conf_n} confident "
+                       f"prediction(s). " + (f"({', '.join(cf.pdb_id)})" if len(cf) else ""))
+            miss = s[(s.iptm < CONFIDENT) & (s.DockQ_best_interface >= ACCEPT)]
+            out.append(f"- **under-confident successes** ({LBL[arm]}): {len(miss)} target(s) "
+                       f"with ipTM < {CONFIDENT} but DockQ ≥ {ACCEPT}."
+                       + (f" ({', '.join(miss.pdb_id)})" if len(miss) else ""))
+    out.append("")
+
+    # ---------- H3: training overlap, difference-in-differences ----------
+    out += ["## H3 — training-set overlap (v2.2 vs v2.3 difference-in-differences)", ""]
+    if {"afm_v2", "afm_v3"} <= set(arms):
+        w = T[T.arm.isin(["afm_v2", "afm_v3"])].pivot_table(
+            index="pdb_id", columns="arm", values="DockQ_best_interface")
+        w = w.join(bs.set_index("pdb_id")[["set", "tier", "leakfree_afm_v2_2",
+                                           "leakfree_afm_v2_3"]])
+        w = w.dropna(subset=["afm_v2", "afm_v3"])
+        w["delta"] = w.afm_v3 - w.afm_v2
+
+        # Group 1: leak-free for BOTH versions  (Set A)
+        g_both = w[w.leakfree_afm_v2_2 & w.leakfree_afm_v2_3]
+        # Group 2: leak-free for v2.2 only -> v2.3 has seen it  (the contrast)
+        g_v3only = w[w.leakfree_afm_v2_2 & ~w.leakfree_afm_v2_3]
+        # Group 3: in training for both
+        g_neither = w[~w.leakfree_afm_v2_2 & ~w.leakfree_afm_v2_3]
+
+        for nm, g in [("leak-free for both (Set A)", g_both),
+                      ("seen by v2.3 only (2018-05-01 … 2021-09-30)", g_v3only),
+                      ("seen by both (≤ 2018-04-30)", g_neither)]:
+            out.append(f"- Δ DockQ (v2.3 − v2.2), {nm}: {fmt(boot_ci(g.delta, np.median))} "
+                       f"(n = {len(g)})")
+        if len(g_both) >= 3 and len(g_v3only) >= 3:
+            a, b = g_both.delta.values, g_v3only.delta.values
+            did = np.median(b) - np.median(a)
+            bsd = [np.median(b[RNG.integers(0, len(b), len(b))])
+                   - np.median(a[RNG.integers(0, len(a), len(a))]) for _ in range(NBOOT)]
+            lo, hi = np.percentile(bsd, [2.5, 97.5])
+            out.append(f"- **difference-in-differences** (extra v2.3 gain on targets it was "
+                       f"trained on): {did:.3f} [{lo:.3f}, {hi:.3f}]")
+            out.append("  - A CI excluding 0 supports H3; a CI spanning 0 does not, and that is "
+                       "reported as such.")
+    else:
+        out.append("- Both AF-Multimer arms are required for this test; not run.")
+    out.append("")
+
+    # ---------- H6: does the template search leak? ----------
+    out += ["## H6 — does the template search leak post-cutoff structures?", ""]
+    if "afm_v3_tmpl" not in set(T.arm):
+        out.append("- templates-on arm not run; not tested.")
+    else:
+        a = T[(T.arm == "afm_v3") & (T.tier == "primary")].set_index("pdb_id")
+        b = T[(T.arm == "afm_v3_tmpl") & (T.tier == "primary")].set_index("pdb_id")
+        common = sorted(set(a.index) & set(b.index))
+        out.append(f"- paired on {len(common)} Set A primary targets "
+                   f"(identical weights, identical seed; templates the only difference)")
+        if len(common) >= 4:
+            da = a.loc[common, "DockQ_best_interface"].astype(float)
+            db = b.loc[common, "DockQ_best_interface"].astype(float)
+            diff = (db - da).dropna()
+            out.append(f"  - templates OFF: median DockQ {fmt(boot_ci(da.dropna()))}")
+            out.append(f"  - templates ON : median DockQ {fmt(boot_ci(db.dropna()))}")
+            out.append(f"  - paired difference (ON − OFF): {fmt(boot_ci(diff, np.median))}")
+            if len(diff) >= 6:
+                w = stats.wilcoxon(db.dropna(), da.dropna())
+                out.append(f"  - Wilcoxon p = {w.pvalue:.4g}")
+            out.append("  - A positive difference means the template search supplied "
+                       "structural information that the weights did not contain — i.e. "
+                       "leakage through templates, which is why the primary arms "
+                       "disable them. A difference indistinguishable from zero means "
+                       "disabling templates cost nothing on these targets.")
+            # does the gain track how much homology was available?
+            if "homologous_complex_in_window" in a.columns:
+                hw = a.loc[common, "homologous_complex_in_window"]
+                m = pd.DataFrame({"diff": (db - da), "hom": hw}).dropna()
+                if len(m) >= 4 and m.hom.nunique() > 1:
+                    g1 = m[m.hom == 1]["diff"]
+                    g0 = m[m.hom == 0]["diff"]
+                    out.append(f"  - gain where a homologous complex existed "
+                               f"(n={len(g1)}): {fmt(boot_ci(g1, np.median))}; "
+                               f"where none did (n={len(g0)}): {fmt(boot_ci(g0, np.median))}")
+    out.append("")
+
+    # ---------- H5: homology to the training window ----------
+    out += ["## H5 — does prior homology in the training window explain accuracy?", ""]
+    if "novelty_stratum" not in T.columns or T.novelty_stratum.isna().all():
+        out.append("- `data/training_window_homology.csv` absent; not run.")
+    else:
+        hp = pd.read_csv(DATA / "training_window_homology.csv")
+        h21 = hp[hp.window == "pre2021"]
+        for setname in ["A_leakage_free", "B_training_overlap"]:
+            t = h21[h21["set"] == setname]
+            if len(t):
+                out.append(f"- Benchmark composition, {setname} (n={len(t)}): a homologous "
+                           f"complex was already present in the pre-2021 window for "
+                           f"{int(t.homologous_complex_in_window.sum())}/{len(t)} targets; "
+                           f"median identity of the least-known chain "
+                           f"{t.min_over_entities_max_ident.median():.3f}.")
+        out.append("")
+        for arm in arms:
+            s = T[(T.arm == arm) & (T.tier == "primary")].dropna(
+                subset=["DockQ_best_interface", "novelty_stratum"])
+            nov = s[s.novelty_stratum == "A-novel"].DockQ_best_interface
+            hom = s[s.novelty_stratum == "A-homolog"].DockQ_best_interface
+            out.append(f"- **{LBL[arm]}**: A-novel n={len(nov)}, median DockQ "
+                       f"{fmt(boot_ci(nov))}; A-homolog n={len(hom)}, median DockQ "
+                       f"{fmt(boot_ci(hom))}")
+            if len(nov) >= 3 and len(hom) >= 3:
+                u = stats.mannwhitneyu(hom, nov, alternative="two-sided")
+                diff = float(np.median(hom) - np.median(nov))
+                bsd = [np.median(hom.values[RNG.integers(0, len(hom), len(hom))])
+                       - np.median(nov.values[RNG.integers(0, len(nov), len(nov))])
+                       for _ in range(NBOOT)]
+                lo, hi = np.percentile(bsd, [2.5, 97.5])
+                out.append(f"  - median difference (homolog − novel): {diff:.3f} "
+                           f"[{lo:.3f}, {hi:.3f}]; Mann–Whitney p = {u.pvalue:.4g}")
+                out.append("  - **Underpowered by design** (~5 per group). A CI spanning "
+                           "zero means this study could not detect the effect, not that "
+                           "none exists.")
+            # continuous version: identity of the least-known chain
+            if "min_over_entities_max_ident" in s:
+                r = spearman_ci(s.min_over_entities_max_ident, s.DockQ_best_interface)
+                out.append(f"  - Spearman ρ(identity of least-known chain, DockQ) = "
+                           f"{r[0]:.3f} [{r[1]:.3f}, {r[2]:.3f}], p = {r[3]:.4g}, n = {r[4]}")
+        out.append("")
+        out.append("- **Stricter headline estimate.** Accuracy restricted to A-novel "
+                   "targets (no homologous complex in the training window) is reported "
+                   "alongside the whole-Set-A figure; neither replaces the other.")
+    out.append("")
+
+    # ---------- per-interface analysis ----------
+    out += ["## Per-interface analysis (each interface as a unit)", "",
+            "The primary analysis uses one number per target (the best-scoring",
+            "interface), because targets, not interfaces, are the independent units —",
+            "interfaces within one assembly share a sequence, an MSA and a prediction.",
+            "Reporting per-interface numbers as if independent would inflate n. Both are",
+            "given here so the choice is visible.", ""]
+    rawp = RES / "scores_raw.csv"
+    if not rawp.exists():
+        out.append("- `results/scores_raw.csv` absent; not run.")
+    else:
+        R = pd.read_csv(rawp)
+        R = R.merge(bs[["pdb_id", "set", "tier"]], on="pdb_id", how="left")
+        for arm in arms:
+            s_ = R[(R.arm == arm) & (R.tier == "primary")
+                   & (R["set"] == "A_leakage_free")].dropna(subset=["DockQ"])
+            if not len(s_):
+                continue
+            k = int((s_.DockQ >= ACCEPT).sum())
+            n_t = s_.pdb_id.nunique()
+            out.append(f"- **{LBL[arm]}**: {len(s_)} interfaces across {n_t} targets; "
+                       f"median DockQ {fmt(boot_ci(s_.DockQ))}, "
+                       f"{k}/{len(s_)} acceptable "
+                       f"(per-target figure: see §H-accuracy above)")
+            # cluster-robust view: median of per-target medians
+            pm = s_.groupby("pdb_id").DockQ.median()
+            out.append(f"  - median of per-target median DockQ: {fmt(boot_ci(pm))} "
+                       f"(n = {len(pm)} targets, the unit we actually report)")
+            multi = s_.groupby("pdb_id").size()
+            if (multi > 1).any():
+                spread = s_.groupby("pdb_id").DockQ.agg(lambda x: x.max() - x.min())
+                spread = spread[multi > 1]
+                out.append(f"  - within-target spread of DockQ across interfaces "
+                           f"(targets with >1 interface, n={len(spread)}): "
+                           f"median range {fmt(boot_ci(spread))}")
+    out.append("")
+
+    # ---------- H4: covariates (exploratory) ----------
+    out += ["## H4 — failure covariates (EXPLORATORY, not confirmatory)", ""]
+    COV = ["interface_area_A2", "n_interface_residues", "frac_unresolved_a",
+           "frac_unresolved_b", "n_chain_breaks_a", "n_chain_breaks_b",
+           "glycan_at_interface", "glycan_bridging_interface",
+           "n_chains_in_assembly", "total_len", "resolution_A",
+           "max_ident_any_chain", "min_over_entities_max_ident",
+           "homologous_complex_in_window",
+           "max_interchain_rotation_deg", "min_chain_tm"]
+    rows = []
+    for arm in arms:
+        s = T[(T.arm == arm) & (T.tier == "primary")]
+        for c in COV:
+            if c not in s or s[c].isna().all() or s[c].nunique() < 2:
+                rows.append({"arm": arm, "covariate": c, "rho": np.nan, "ci_lo": np.nan,
+                             "ci_hi": np.nan, "p": np.nan, "n": int(s[c].notna().sum())
+                             if c in s else 0, "note": "no variance / absent"})
+                continue
+            r = spearman_ci(s[c], s.DockQ_best_interface)
+            rows.append({"arm": arm, "covariate": c, "rho": r[0], "ci_lo": r[1],
+                         "ci_hi": r[2], "p": r[3], "n": r[4], "note": ""})
+    t4 = pd.DataFrame(rows)
+    t4["q_BH"] = bh(t4.p.values)
+    t4.to_csv(RES / "table4_covariates.csv", index=False)
+    out += [t4.to_markdown(index=False), "",
+            "Interpretation note: with this n, only very large correlations are "
+            "distinguishable from noise. Covariates with no variance in the set "
+            "(e.g. interface glycans, present in only a handful of references) "
+            "cannot be tested at all and are reported as untestable rather than null.", ""]
+
+    # ---------- sampling variability ----------
+    sv = RES / "scores_seeds.csv"
+    if sv.exists():
+        S = pd.read_csv(sv)
+        g = S.groupby("pdb_id").DockQ_best_interface
+        out += ["## Sampling variability (5 seeds)", "",
+                f"- per-target DockQ range across seeds: median "
+                f"{fmt(boot_ci((g.max() - g.min()).values, np.median))}",
+                f"- per-target SD: median {fmt(boot_ci(g.std().values, np.median))}",
+                "- This is the uncertainty floor; differences smaller than it are noise.", ""]
+    else:
+        out += ["## Sampling variability", "",
+                "- Not yet run (`results/scores_seeds.csv` absent). Until it is, no "
+                "difference between arms should be called meaningful.", ""]
+
+    (RES / "stats_report.md").write_text("\n".join(out))
+    print("\n".join(out))
+    make_figures(T, bs, arms)
+    print(f"\n-> {RES/'stats_report.md'}\n-> {FIG}")
+
+
+# ---------------------------------------------------------------- figures
+def make_figures(T, bs, arms):
+    prim = T[T.tier == "primary"]
+
+    # Fig 1 — accuracy distributions + CAPRI classes
+    fig, ax = plt.subplots(1, 3, figsize=(10, 3.2))
+    for i, arm in enumerate(arms):
+        s = T[T.arm == arm]
+        for j, (setname, lab) in enumerate([("A_leakage_free", "Set A\nleak-free"),
+                                            ("B_training_overlap", "Set B\nin training")]):
+            d = s[(s["set"] == setname) & (s.tier.isin(["primary", "control"]))]
+            d = d.DockQ_best_interface.dropna().values
+            if len(d):
+                ax[0].scatter(np.full(len(d), i * 2.4 + j) + RNG.normal(0, .06, len(d)),
+                              d, s=22, alpha=.8, color=PAL[arm],
+                              edgecolor="white", linewidth=.5)
+                ax[0].hlines(np.median(d), i * 2.4 + j - .28, i * 2.4 + j + .28,
+                             color="black", lw=1.6, zorder=3)
+    ax[0].axhline(ACCEPT, ls="--", c="crimson", lw=1)
+    ax[0].text(0.02, ACCEPT + .02, "CAPRI acceptable", color="crimson",
+               fontsize=7, transform=ax[0].get_yaxis_transform())
+    ax[0].set_xticks([i * 2.4 + j for i in range(len(arms)) for j in (0, 1)])
+    # "A" and "B" alone said nothing: the sets are named Set A and Set B
+    # everywhere else in the paper, including in this figure's own caption.
+    ax[0].set_xticklabels(["Set A", "Set B"] * len(arms), fontsize=7.5)
+    ax[0].set_ylabel("DockQ (top-ranked model)")
+    ax[0].set_ylim(-0.03, 1.03)
+    ax[0].set_title("a  Accuracy by arm and leakage status", loc="left", fontsize=9)
+    for i, arm in enumerate(arms):
+        ax[0].text(i * 2.4 + .5, -0.14, LBL[arm], ha="center", fontsize=7,
+                   transform=ax[0].get_xaxis_transform())
+
+    classes = ["incorrect", "acceptable", "medium", "high"]
+    colors = ["#BBBBBB", "#F6C667", "#6BAED6", "#2C7A4B"]
+    bottom = np.zeros(len(arms))
+    for cl, c in zip(classes, colors):
+        vals = [float((T[(T.arm == a) & (T.tier == "primary")].capri_class == cl).sum())
+                for a in arms]
+        ax[1].bar(range(len(arms)), vals, bottom=bottom, color=c, label=cl, width=.55)
+        bottom += np.asarray(vals)
+    ax[1].set_xticks(range(len(arms)))
+    ax[1].set_xticklabels([LBL[a] for a in arms], rotation=20, ha="right", fontsize=7)
+    ax[1].set_ylabel("targets (Set A primary)")
+    # The legend was drawn inside the axes with no frame and landed squarely on
+    # the stacked bars, hiding the medium and high segments it was labelling.
+    # Outside the axes it cannot cover data whatever the counts turn out to be.
+    ax[1].legend(fontsize=6.5, frameon=False, ncol=4, loc="lower center",
+                 bbox_to_anchor=(0.5, 1.005), handlelength=1.1,
+                 columnspacing=1.0, handletextpad=0.4)
+    # Two categories over range(2) left a column of white between the bars wide
+    # enough to read as a missing third arm.
+    ax[1].set_xlim(-0.6, len(arms) - 0.4)
+    ax[1].set_ylim(0, max(bottom) * 1.02)
+    # pad has to clear the legend row that now sits above the axes; at the
+    # first attempt the title and the legend were drawn on top of each other.
+    ax[1].set_title("b  CAPRI quality classes", loc="left", fontsize=9, pad=24)
+
+    for arm in arms:
+        d = np.sort(prim[prim.arm == arm].DockQ_best_interface.dropna().values)
+        if len(d):
+            ax[2].step(d, 1 - np.arange(len(d)) / len(d), where="post",
+                       color=PAL[arm], label=LBL[arm], lw=1.6)
+    ax[2].axvline(ACCEPT, ls="--", c="crimson", lw=1)
+    ax[2].set_xlabel("DockQ threshold")
+    ax[2].set_ylabel("fraction of targets ≥ threshold")
+    ax[2].legend(fontsize=7, frameon=False)
+    ax[2].set_title("c  Success rate vs threshold", loc="left", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(FIG / "fig1_accuracy.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Fig 2 — H1, main text. One column: the page limit allows no full-width
+    # figure, so the companion panel moved to figD (supplementary).
+    fig, ax0 = plt.subplots(figsize=(3.5, 3.1))
+    for arm in arms:
+        s = prim[prim.arm == arm]
+        ax0.scatter(s.global_tm_score, s.DockQ_best_interface, s=30,
+                    color=PAL[arm], label=LBL[arm], edgecolor="white", linewidth=.5)
+    ax0.plot([0, 1], [0, 1], ls=":", c="grey", lw=1)
+    ax0.set_xlabel("global TM-score"); ax0.set_ylabel("DockQ (interface)")
+    ax0.axhline(ACCEPT, ls="--", c="crimson", lw=.8)
+    ax0.legend(fontsize=7, frameon=False)
+    fig.tight_layout(); fig.savefig(FIG / "fig2_interface_vs_global.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Supplementary — was Fig 2b. DockQ against global C-alpha RMSD; the
+    # upper-left region is the H1 signature (interface right, arrangement wrong).
+    fig, ax1 = plt.subplots(figsize=(3.5, 3.1))
+    for arm in arms:
+        s = prim[prim.arm == arm]
+        ax1.scatter(s.global_rmsd_A, s.DockQ_best_interface, s=30,
+                    color=PAL[arm], label=LBL[arm], edgecolor="white", linewidth=.5)
+    ax1.axvline(5.0, ls="--", c="grey", lw=.8)
+    ax1.axhline(ACCEPT, ls="--", c="crimson", lw=.8)
+    ax1.set_xlabel("global Cα-RMSD (Å)"); ax1.set_ylabel("DockQ (interface)")
+    ax1.legend(fontsize=7, frameon=False)
+    fig.tight_layout(); fig.savefig(FIG / "figD_arrangement_signature.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Fig 3 — H2
+    fig, ax = plt.subplots(1, 3, figsize=(10, 3.2))
+    for arm in arms:
+        s = prim[prim.arm == arm]
+        if "iptm" in s:
+            ax[0].scatter(s.iptm, s.DockQ_best_interface, s=30, color=PAL[arm],
+                          label=LBL[arm], edgecolor="white", linewidth=.5)
+    ax[0].axhline(ACCEPT, ls="--", c="crimson", lw=.8)
+    ax[0].axvline(CONFIDENT, ls="--", c="grey", lw=.8)
+    ax[0].set_xlabel("ipTM"); ax[0].set_ylabel("DockQ")
+    ax[0].legend(fontsize=7, frameon=False)
+    # One line, like b and c. The two-line version pushed panel a's axes down
+    # and the three panels no longer shared a baseline. What the old second line
+    # explained -- that the lower right is a confident failure -- is in the
+    # caption, which is where it belongs.
+    ax[0].set_title("a  Confidence vs accuracy", loc="left", fontsize=9)
+
+    for arm in arms:
+        s = prim[prim.arm == arm].dropna(subset=["DockQ_best_interface", "iptm"])
+        if len(s) < 4 or s.DockQ_best_interface.ge(ACCEPT).nunique() < 2:
+            continue
+        y = s.DockQ_best_interface.ge(ACCEPT).astype(int).values
+        sc = s.iptm.values
+        thr = np.unique(np.r_[-np.inf, sc, np.inf])
+        tpr = [(sc[y == 1] >= t).mean() if (y == 1).any() else np.nan for t in thr]
+        fpr = [(sc[y == 0] >= t).mean() if (y == 0).any() else np.nan for t in thr]
+        # Both arms score AUC 1.000 on this set, so the two curves are the
+        # same line and the second drawn hid the first completely: the panel
+        # showed one orange curve and a legend claiming two. Dashing the second
+        # and widening the first leaves both readable without moving either
+        # off its real coordinates.
+        style = {"lw": 2.4, "ls": "-", "alpha": .9} if arm == arms[0] else \
+                {"lw": 1.3, "ls": (0, (4, 3))}
+        ax[1].plot(fpr, tpr, color=PAL[arm], label=LBL[arm], **style)
+    ax[1].plot([0, 1], [0, 1], ls=":", c="grey", lw=1)
+    ax[1].set_xlabel("false positive rate"); ax[1].set_ylabel("true positive rate")
+    ax[1].legend(fontsize=7, frameon=False)
+    ax[1].set_title("b  ROC: ipTM as a failure detector", loc="left", fontsize=9)
+
+    for arm in arms:
+        s = prim[prim.arm == arm]
+        if "iface_pae" in s and not s.iface_pae.isna().all():
+            ax[2].scatter(s.iface_pae, s.DockQ_best_interface, s=30, color=PAL[arm],
+                          edgecolor="white", linewidth=.5)
+    ax[2].axhline(ACCEPT, ls="--", c="crimson", lw=.8)
+    ax[2].set_xlabel("mean interface PAE (Å)"); ax[2].set_ylabel("DockQ")
+    ax[2].set_title("c  Interface PAE vs accuracy", loc="left", fontsize=9)
+    # Panel c draws the same two arms in the same two colours and had no key of
+    # its own, leaving the reader to carry the mapping across two panels.
+    ax[2].legend(handles=[Line2D([], [], marker="o", ls="", color=PAL[a],
+                                 label=LBL[a], markersize=5) for a in arms],
+                 fontsize=7, frameon=False, loc="upper right")
+    fig.tight_layout(); fig.savefig(FIG / "fig3_confidence.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Fig 4 — H3, main text. One column: the H4 covariate panel moved to
+    # figE (supplementary), where the exploratory analysis now lives.
+    fig, ax0 = plt.subplots(figsize=(3.9, 3.3))
+    if {"afm_v2", "afm_v3"} <= set(arms):
+        w = T[T.arm.isin(["afm_v2", "afm_v3"])].pivot_table(
+            index="pdb_id", columns="arm", values="DockQ_best_interface").dropna()
+        w = w.join(bs.set_index("pdb_id")[["leakfree_afm_v2_2", "leakfree_afm_v2_3"]])
+        grp = np.where(w.leakfree_afm_v2_2 & w.leakfree_afm_v2_3, 0,
+                       np.where(w.leakfree_afm_v2_2, 1, 2))
+        names = ["leak-free\nfor both", "seen by\nv2.3 only", "seen by\nboth"]
+        for g in range(3):
+            m = grp == g
+            if m.sum():
+                for _, r in w[m].iterrows():
+                    ax0.plot([g - .16, g + .16], [r.afm_v2, r.afm_v3],
+                             color="grey", lw=.7, alpha=.6, zorder=1)
+                ax0.scatter(np.full(m.sum(), g - .16), w[m].afm_v2, s=26,
+                            color=PAL["afm_v2"], zorder=2, edgecolor="white", linewidth=.4)
+                ax0.scatter(np.full(m.sum(), g + .16), w[m].afm_v3, s=26,
+                            color=PAL["afm_v3"], zorder=2, edgecolor="white", linewidth=.4)
+        ax0.set_xticks(range(3)); ax0.set_xticklabels(names, fontsize=7.5)
+        ax0.set_ylabel("DockQ")
+        ax0.axhline(ACCEPT, ls="--", c="crimson", lw=.8)
+        # This figure carried no key whatsoever. Blue and orange are the two
+        # model versions and the whole point of the panel is the comparison
+        # between them, so the reader had to infer it from the caption.
+        ax0.legend(handles=[Line2D([], [], marker="o", ls="", color=PAL[a],
+                                   label=LBL[a], markersize=5)
+                            for a in ("afm_v2", "afm_v3")],
+                   fontsize=7, frameon=False, loc="upper left",
+                   bbox_to_anchor=(0.0, 1.0))
+        ax0.text(0.015, ACCEPT + .015, "CAPRI acceptable", color="crimson",
+                 fontsize=6.5, transform=ax0.get_yaxis_transform())
+        ax0.set_ylim(-0.04, 1.06)
+    fig.tight_layout(); fig.savefig(FIG / "fig4_leakage.png", bbox_inches="tight")
+    plt.close(fig)
+
+    # Supplementary — was Fig 4b. H4 covariate screen, exploratory: nothing
+    # here survives multiple-testing correction, which the caption must keep saying.
+    t4 = pd.read_csv(RES / "table4_covariates.csv")
+    t4 = t4[(t4.arm == arms[-1]) & t4.rho.notna()].sort_values("rho")
+    if len(t4):
+        fig, ax1 = plt.subplots(figsize=(3.9, 3.3))
+        ax1.barh(range(len(t4)), t4.rho, color="#777777",
+                 xerr=[t4.rho - t4.ci_lo, t4.ci_hi - t4.rho],
+                 error_kw={"lw": .8, "capsize": 2}, height=.6)
+        ax1.set_yticks(range(len(t4)))
+        ax1.set_yticklabels(t4.covariate, fontsize=7)
+        ax1.axvline(0, c="black", lw=.8)
+        ax1.set_xlabel("Spearman ρ with DockQ")
+        ax1.set_title(f"{LBL[arms[-1]]}", loc="left", fontsize=9)
+        fig.tight_layout(); fig.savefig(FIG / "figE_covariates.png", bbox_inches="tight")
+        plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()
