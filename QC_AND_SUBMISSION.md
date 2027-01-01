@@ -1543,3 +1543,62 @@ paragraph it lands at the column foot and splits across the page — page 8 ende
 **State: zero unfilled markers.** `11`, `12`, `17`, `17 --submission-ready` and `22`
 all exit 0. No overfull box that is not the class's own. Paper 10 pages, supplement
 6 pages, one float per page on 4 through 9.
+
+## 2027-01-01 — The Overleaf build, and a guard that failed silently
+
+The paper was compiled on Overleaf and came back as eleven pages with a blank
+title page, **zero images** and seven `??` references. Three independent causes.
+
+### 1. A different version of the class
+
+Overleaf runs TeX Live 2026, which ships **v1.5** of `oup-authoring-template`.
+Everything here was written against the **v1.0** in tectonic's bundle. They differ
+in ways that are not cosmetic:
+
+- v1.5 *uses* `\authormark` inside `\@@title` and never defines it. Our
+  `\authormark{Yousef and Mahmoud}` therefore raised "Undefined control sequence",
+  and in batch mode that took the entire title page with it — page 1 came out
+  blank apart from a stray "Yousef and Mahmoud" at the top.
+- v1.5 draws a society logo via `\societylogo`, whose definitions in the shipped
+  file are all commented out; on Overleaf it resolved to
+  `\includegraphics{PNAS-Nexus-Logo-CMYK}`, a PNAS Nexus logo we have no file for
+  and would not want.
+- The grey title-page block lives in `\@maketitle` in v1.0 but in `\ps@opening`
+  in v1.5, so the `\patchcmd` that removes it silently did nothing there — it was
+  written with empty failure branches, which is correct for a cosmetic patch and
+  is also why nothing said it had failed.
+
+Fixed by vendoring `oup-authoring-template.cls` into `paper/tex/`. A
+project-local class takes precedence over the distribution's, so every
+environment now builds against the same file. LPPL 1.2+, redistributed
+unmodified. `\providecommand{\authormark}` and an empty `\societylogo` are in the
+preamble as a fallback if that file is ever lost.
+
+### 2. The figure guard made its own failure invisible
+
+`FIG_REL` was the literal `"../../figures/"`, correct only when the file sits in
+`paper/tex/` of this repository. Flat on Overleaf it resolved to nothing, all four
+`\IfFileExists` tests failed, every figure became a placeholder box — **and the
+PDF compiled without an error.** That guard was added to make a missing figure
+loud. A wrong base path turned it into the opposite: a silent, total loss of every
+figure in a document that reported success.
+
+`FIG_REL` now emits `\figdir`, defined in both preambles by probing the layout:
+the repository path, then a `figures/` folder beside the file, then the file's own
+directory. Both `paper.tex` and `supplementary.tex` carry the probe.
+
+### 3. supplementary.aux was not there
+
+`\externaldocument{supplementary}` needs the supplement's `.aux`; Overleaf
+compiles only the main document. Seven references printed `??`. The call is now
+wrapped in `\IfFileExists` and emits a named warning to the log when the file is
+missing. `paper/tex/OVERLEAF.md` gives the two-step: set the supplement as main
+document, compile, switch back.
+
+Also recorded there: the two ChkTeX "errors" on the `\awaiting` definition are
+false. `[TO FILL:` and `]` sit in different brace groups and the linter cannot
+tell that from a mismatched delimiter.
+
+**Verified:** the local PDF's extracted text is byte-identical to the build before
+any of these changes. `11`, `12`, `17`, `17 --submission-ready` and `22` all exit 0.
+10 pages, 8 images.

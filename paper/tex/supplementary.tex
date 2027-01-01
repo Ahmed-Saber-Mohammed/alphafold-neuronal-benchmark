@@ -53,7 +53,22 @@
 %% scripts/10 and scripts/19 write and what scripts/17 checks. Copies used to be
 %% kept alongside the .tex as well, and went stale: the PDF was built from an older
 %% fig2 than the one the scripts had regenerated. One source of truth instead.
-\graphicspath{{../../figures/}}
+% ---- where the figures are, decided by looking -----------------------------
+% "../../figures/" is correct when this file sits in paper/tex/ of the
+% repository and wrong everywhere else. Uploaded to Overleaf as a flat project
+% it resolved to nothing: every \IfFileExists guard below failed, all four
+% figures became placeholder boxes, and the PDF still compiled without an error
+% -- zero images in eleven pages. The guard exists to make a missing figure
+% loud, and a wrong base path made it silent instead.
+% So the path is probed rather than assumed: the repository layout first, then a
+% figures/ folder beside this file, then this file's own directory. figA_dataset_and_leakage.png is only
+% a probe; it is not special beyond existing in every copy of the figure set.
+\def\figdir{../../figures/}
+\IfFileExists{\figdir figA_dataset_and_leakage.png}{}{%
+  \def\figdir{figures/}%
+  \IfFileExists{\figdir figA_dataset_and_leakage.png}{}{%
+    \def\figdir{}}}
+\graphicspath{{\figdir}}
 
 %% The cross-document link runs both ways. paper.tex reads this file's .aux so
 %% that \ref{fig:supp_*} gives the real S-numbers; this file reads paper.aux so
@@ -297,8 +312,8 @@ numbers exist to be pooled with other benchmarks rather than to stand alone.
 %% <<< SLOT fig:supp_arrangement
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/figC_arrangement_validation.png}{%
-  \includegraphics[width=0.96\textwidth]{../../figures/figC_arrangement_validation.png}%
+\IfFileExists{\figdir figC_arrangement_validation.png}{%
+  \includegraphics[width=0.96\textwidth]{\figdir figC_arrangement_validation.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figC\_arrangement\_validation.png}}}%
 }
@@ -310,8 +325,8 @@ numbers exist to be pooled with other benchmarks rather than to stand alone.
 %% <<< SLOT fig:supp_dataset_fig
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/figA_dataset_and_leakage.png}{%
-  \includegraphics[width=0.96\textwidth]{../../figures/figA_dataset_and_leakage.png}%
+\IfFileExists{\figdir figA_dataset_and_leakage.png}{%
+  \includegraphics[width=0.96\textwidth]{\figdir figA_dataset_and_leakage.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figA\_dataset\_and\_leakage.png}}}%
 }
@@ -323,8 +338,8 @@ numbers exist to be pooled with other benchmarks rather than to stand alone.
 %% <<< SLOT fig:supp_homology
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/figB_training_homology.png}{%
-  \includegraphics[width=0.96\textwidth]{../../figures/figB_training_homology.png}%
+\IfFileExists{\figdir figB_training_homology.png}{%
+  \includegraphics[width=0.96\textwidth]{\figdir figB_training_homology.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figB\_training\_homology.png}}}%
 }
@@ -336,8 +351,8 @@ numbers exist to be pooled with other benchmarks rather than to stand alone.
 %% <<< SLOT fig:supp_signature
 \begin{figure}[tb]
 \centering
-\IfFileExists{../../figures/figD_arrangement_signature.png}{%
-  \includegraphics[width=\columnwidth]{../../figures/figD_arrangement_signature.png}%
+\IfFileExists{\figdir figD_arrangement_signature.png}{%
+  \includegraphics[width=\columnwidth]{\figdir figD_arrangement_signature.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.9\columnwidth}{\centering \awaiting{figD\_arrangement\_signature.png}}}%
 }
@@ -349,8 +364,8 @@ numbers exist to be pooled with other benchmarks rather than to stand alone.
 %% <<< SLOT fig:supp_covariates
 \begin{figure}[tb]
 \centering
-\IfFileExists{../../figures/figE_covariates.png}{%
-  \includegraphics[width=\columnwidth]{../../figures/figE_covariates.png}%
+\IfFileExists{\figdir figE_covariates.png}{%
+  \includegraphics[width=\columnwidth]{\figdir figE_covariates.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.9\columnwidth}{\centering \awaiting{figE\_covariates.png}}}%
 }

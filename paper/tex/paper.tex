@@ -29,6 +29,27 @@
 %% could not identify. Numbered sections is also what Bioinformatics prints.
 \documentclass[webpdf,contemporary,large,namedate]{oup-authoring-template}
 
+%% ---- surviving a different version of the class ----------------------------
+%% oup-authoring-template.cls is vendored next to this file, so a normal build
+%% uses v1.0, which everything below is written against. These two guards matter
+%% only if that file goes missing and a TeX distribution's own copy is used
+%% instead -- Overleaf carries v1.5, and compiling against it failed outright:
+%%
+%%   * v1.5 USES \authormark inside \@@title but never defines it. "Undefined
+%%     control sequence" on our \authormark line took the entire title page with
+%%     it: page 1 came out blank apart from a stray "Yousef and Mahmoud".
+%%   * v1.5 draws a society logo in the page head via \societylogo, whose only
+%%     definitions in the file are commented out, and on Overleaf it resolved to
+%%     \includegraphics{PNAS-Nexus-Logo-CMYK} -- a PNAS Nexus logo, which is not
+%%     this journal and is not a file we have.
+%%
+%% \providecommand leaves v1.0's own \authormark alone; \def is unconditional
+%% because an empty society logo is what we want in either version.
+\providecommand{\authormark}[1]{}
+\makeatletter
+\@ifundefined{societylogo}{}{}\def\societylogo{}
+\makeatother
+
 %% amsmath, amssymb, graphicx, xcolor, array, multirow, url and hyperref are all
 %% loaded by oup-authoring-template itself; only the extras are requested here.
 \usepackage{amsfonts}
@@ -97,7 +118,22 @@
 %% scripts/10 and scripts/19 write and what scripts/17 checks. Copies used to be
 %% kept alongside the .tex as well, and went stale: the PDF was built from an older
 %% fig2 than the one the scripts had regenerated. One source of truth instead.
-\graphicspath{{../../figures/}}
+% ---- where the figures are, decided by looking -----------------------------
+% "../../figures/" is correct when this file sits in paper/tex/ of the
+% repository and wrong everywhere else. Uploaded to Overleaf as a flat project
+% it resolved to nothing: every \IfFileExists guard below failed, all four
+% figures became placeholder boxes, and the PDF still compiled without an error
+% -- zero images in eleven pages. The guard exists to make a missing figure
+% loud, and a wrong base path made it silent instead.
+% So the path is probed rather than assumed: the repository layout first, then a
+% figures/ folder beside this file, then this file's own directory. fig1_accuracy.png is only
+% a probe; it is not special beyond existing in every copy of the figure set.
+\def\figdir{../../figures/}
+\IfFileExists{\figdir fig1_accuracy.png}{}{%
+  \def\figdir{figures/}%
+  \IfFileExists{\figdir fig1_accuracy.png}{}{%
+    \def\figdir{}}}
+\graphicspath{{\figdir}}
 
 %% The supplementary figures and table live in supplementary.tex, which is a
 %% separate file because the journal wants the additional material in one file of
@@ -105,7 +141,15 @@
 %% without it the main text would carry hand-written numbers that drift silently.
 %% Build supplementary.tex first; scripts/17 fails if its .aux is missing or stale.
 \usepackage{xr}
-\externaldocument{supplementary}
+%% Guarded. Without supplementary.aux, xr's \externaldocument is a hard stop on
+%% some setups and leaves "??" in seven places on others -- which is what Overleaf
+%% produced, because only this file had been uploaded. The guard turns a broken
+%% build into a build with unresolved supplementary numbers, and OVERLEAF.md says
+%% how to get the .aux there. scripts/22_build_pdfs.py always compiles the
+%% supplement first, so locally the file is present.
+\IfFileExists{supplementary.aux}{\externaldocument{supplementary}}{%
+  \typeout{^^JWARNING: supplementary.aux missing -- Supplementary numbers will
+    print as ??. Compile supplementary.tex first.^^J}}
 
 %% ---- unfilled-result marker -------------------------------------------------
 %% Deliberately loud. A result that has not been computed must look like one.
@@ -697,8 +741,8 @@ afm\_v3 & A-homolog & 5 & 0.304 [0.029, 0.495] & 0.600 [0.209, 0.906] & 0 & 1 & 
 %% <<< SLOT fig:accuracy
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/fig1_accuracy.png}{%
-  \includegraphics[width=0.96\textwidth]{../../figures/fig1_accuracy.png}%
+\IfFileExists{\figdir fig1_accuracy.png}{%
+  \includegraphics[width=0.96\textwidth]{\figdir fig1_accuracy.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig1\_accuracy.png}}}%
 }
@@ -746,8 +790,8 @@ v2.3 (Fig.~\ref{fig:interface_vs_global}).
 %% <<< SLOT fig:interface_vs_global
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/fig2_interface_vs_global.png}{%
-  \includegraphics[width=0.52\textwidth]{../../figures/fig2_interface_vs_global.png}%
+\IfFileExists{\figdir fig2_interface_vs_global.png}{%
+  \includegraphics[width=0.52\textwidth]{\figdir fig2_interface_vs_global.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig2\_interface\_vs\_global.png}}}%
 }
@@ -796,8 +840,8 @@ per-residue confidence applied to an inter-chain question: interface pLDDT 0.778
 %% <<< SLOT fig:confidence
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/fig3_confidence.png}{%
-  \includegraphics[width=0.96\textwidth]{../../figures/fig3_confidence.png}%
+\IfFileExists{\figdir fig3_confidence.png}{%
+  \includegraphics[width=0.96\textwidth]{\figdir fig3_confidence.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig3\_confidence.png}}}%
 }
@@ -837,8 +881,8 @@ and 0.444. Taken alone, that gap looks like a dramatic leakage effect.
 %% <<< SLOT fig:leakage
 \begin{figure*}[t]
 \centering
-\IfFileExists{../../figures/fig4_leakage.png}{%
-  \includegraphics[width=0.52\textwidth]{../../figures/fig4_leakage.png}%
+\IfFileExists{\figdir fig4_leakage.png}{%
+  \includegraphics[width=0.52\textwidth]{\figdir fig4_leakage.png}%
 }{%
   \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig4\_leakage.png}}}%
 }

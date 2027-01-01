@@ -393,7 +393,14 @@ WIDE_WIDTH = {
 }
 
 #: figures/ relative to paper/tex/, where the documents are compiled
-FIG_REL = "../../figures/"
+#: Not a literal path any more. \figdir is defined in the preamble of paper.tex
+#: and supplementary.tex by testing which layout the file is actually sitting in.
+#: The literal "../../figures/" is correct in this repository and wrong everywhere
+#: else: uploaded to Overleaf as a flat project it resolved to nothing, every
+#: \IfFileExists guard failed, and the PDF came back with zero images and four
+#: placeholder boxes -- while still compiling without error, which is exactly the
+#: failure this guard was written to make visible and instead made silent.
+FIG_REL = r"\figdir "
 
 AUTH_BEGIN = "%% <<< AUTHOR BLOCK -- from paper/authors.json -- DO NOT EDIT BY HAND"
 AUTH_END = "%% >>> END AUTHOR BLOCK"
