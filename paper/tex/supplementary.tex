@@ -1,0 +1,409 @@
+%% ============================================================================
+%%  A Leakage-Controlled Benchmark of AlphaFold-Multimer on Neuronal
+%%  Extracellular Recognition Complexes
+%%
+%%  FORMAT: Oxford University Press, oup-authoring-template -- the class OUP
+%%  supplies for Bioinformatics and its sister journals. It ships with TeX Live
+%%  and MiKTeX and is on CTAN, so this file still builds anywhere without a
+%%  manual class install, exactly as the IEEEtran version did.
+%%
+%%  SELF-CONTAINED: this single file is the whole paper. No \input files, no
+%%  .bib pass. Figures are picked up from this directory when present and
+%%  degrade to a visible box when not, so the file always compiles alone.
+%%
+%%  GENERATED REGIONS -- DO NOT EDIT BY HAND:
+%%    - the AUTHOR BLOCK, from paper/authors.json
+%%    - every "SLOT <label>" region, one per table or figure
+%%  Regenerate all of them with:
+%%      .venv/bin/python scripts/16_make_tex_tables.py
+%%  A slot carries its own position: move the whole marked region to place a
+%%  float elsewhere and regeneration will follow it there.
+%%
+%%  TO COMPILE:  tectonic -X compile paper.tex
+%% ============================================================================
+
+\documentclass[unnumsec,webpdf,contemporary,large,namedate]{oup-authoring-template}
+
+%% amsmath, amssymb, graphicx, xcolor, array, multirow, url and hyperref are all
+%% loaded by oup-authoring-template itself; only the extras are requested here.
+\usepackage{amsfonts}
+
+%% The OUP class is not built on article and does not define `description`, which
+%% enumitem patches unconditionally when it loads -- so define it first.
+\makeatletter
+\providecommand{\descriptionlabel}[1]{\hspace\labelsep\normalfont\bfseries #1}
+\@ifundefined{description}{%
+  \newenvironment{description}%
+    {\list{}{\labelwidth\z@ \itemindent-\leftmargin
+             \let\makelabel\descriptionlabel}}%
+    {\endlist}}{}
+%% ...nor \today, which the author block uses to date the preprint.
+\@ifundefined{today}{%
+  \def\today{\number\day\space\ifcase\month\or January\or February\or March\or
+    April\or May\or June\or July\or August\or September\or October\or
+    November\or December\fi\space\number\year}}{}
+\makeatother
+\usepackage{enumitem}
+
+%% Same as the paper: the class leaves \labelsep at zero, so numbered items
+%% set solid against their own label ("1.Chains were...").
+\setlist{labelsep=0.4em}
+
+%% Figures are read from the repository's figures/ directory, which is what
+%% scripts/10 and scripts/19 write and what scripts/17 checks. Copies used to be
+%% kept alongside the .tex as well, and went stale: the PDF was built from an older
+%% fig2 than the one the scripts had regenerated. One source of truth instead.
+\graphicspath{{../../figures/}}
+
+%% The cross-document link runs both ways. paper.tex reads this file's .aux so
+%% that \ref{fig:supp_*} gives the real S-numbers; this file reads paper.aux so
+%% that the \ref{subsec:*} in the captions scripts/16 generates resolve. Without
+%% it three references here printed as a literal "??" -- "scoring is against
+%% assembly 1 (Section ??)" -- in a PDF that compiled without an error.
+%% Both .aux files must exist and be current, so build with scripts/22, which
+%% keeps intermediates and runs each document twice. A stale .aux is the real
+%% hazard here: it resolves to a number that is wrong rather than to "??".
+\usepackage{xr}
+\externaldocument{paper}
+
+%% ---- unfilled-result marker -------------------------------------------------
+%% Deliberately loud. A result that has not been computed must look like one.
+\newcommand{\awaiting}[1]{%
+  \textcolor{red}{\textbf{[AWAITING PREDICTIONS:}\ \textit{#1}\textbf{]}}}
+
+
+\begin{document}
+
+%% ---------------------------------------------------------------------------
+%% Supplementary material for the paper. A separate file because Bioinformatics
+%% asks for all additional text, figures and tables in one file of their own, and
+%% because the 7-page limit applies to the main text only.
+%%
+%% Figures and tables here are numbered S1, S2, ... The main text refers to them
+%% with \ref, resolved across documents by the xr package, so the numbers cannot
+%% drift out of step with the text. scripts/17 checks every one of them.
+%% ---------------------------------------------------------------------------
+
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+
+%% The class's \maketitle needs the full OUP front matter (author block, address,
+%% corresponding author, journal metadata). The supplement carries none of that, so
+%% it uses a plain heading instead of reproducing a byline that could fall out of
+%% step with the paper's.
+%%
+%% The heading goes inside \twocolumn[...] so it spans the text width. Set as a
+%% plain \begin{center} it was confined to the left column, half the page wide,
+%% with the title broken over four short lines. The \clearpage that used to follow
+%% the intro paragraph is gone too: with the first floats deferred, it left page 1
+%% as a heading, three lines of text and 200 mm of white.
+%%
+%% The running head is empty without these two; the class takes it from \titlemark
+%% and \authormark, not from the text above.
+\titlemark{Supplementary material: Leakage-Controlled Benchmark of AlphaFold}
+\authormark{Yousef and Mahmoud}
+
+\twocolumn[%
+  \begin{center}
+  {\large\bfseries Supplementary material for\\[2pt]
+  ``Leakage-Controlled Benchmark of AlphaFold on Neuronal Recognition Complexes''}
+  \end{center}
+  \bigskip
+  \noindent This file contains the supplementary figures and table referred to in the
+  main text. Every number in it is produced by the same scripts and data files as the
+  main text; nothing here is computed separately.
+  \bigskip
+]
+
+\section*{Supplementary Methods}
+
+\subsection*{Inclusion and exclusion criteria}
+
+Frozen before any prediction was run. The complete exclusion log, with a recorded reason
+for each of the 1{,}004 excluded candidates, is released with the code.
+
+Inclusion criteria: (I1) at least two distinct protein entities forming a heterotypic
+complex; (I2) resolution $\leq 4.0$\,\AA{} for the primary tier, with a reserve tier at
+$4.0$--$5.5$\,\AA{} reported separately; (I3) a neuronal extracellular recognition
+function, by family keyword and manual confirmation of the entity descriptions; (I4)
+experimental method X-ray or cryo-EM; (I5) a resolvable heterotypic interface in
+biological assembly~1; (I6) every protein entity at least 80 residues, which excludes
+peptide-in-groove complexes; (I7) a metazoan source organism; (I8) no viral source
+organism. Exclusions: (E1) pathogen or viral glycoprotein complexes exploiting a
+neuronal receptor; (E2) purely intracellular complexes; (E3) crystallisation aids
+(nanobodies, Fabs, fusion partners) as the sole partner; (E4) non-metazoan homologues.
+
+\subsection*{Pre-registered hypotheses and falsification criteria}
+
+These were fixed before any prediction was scored and are reproduced verbatim from the
+released pre-registration.
+
+Hypotheses, with their pre-specified falsification criteria:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{H1} --- interface-local accuracy dissociates from global accuracy;
+        correctly folded chains are incorrectly placed. \emph{Falsified if} the fraction
+        of targets with all chains at TM $\geq 0.70$ yet misplaced by $>30^\circ$ is near
+        zero, or if $|\rho|>0.7$ between fold and placement quality.
+  \item \textbf{H2} --- ipTM does not reliably flag interface failure.
+        \emph{Falsified if} AUC $\geq 0.85$ with a CI excluding $0.75$.
+  \item \textbf{H3} --- training overlap inflates apparent accuracy, estimated by
+        difference-in-differences across the v2.2/v2.3 cutoff gap.
+  \item \textbf{H4} --- failure covariates (interface size, disorder, glycosylation,
+        assembly order, length). \emph{Explicitly exploratory.}
+  \item \textbf{H5} --- accuracy is higher for A-homolog than A-novel targets.
+        \emph{Falsified if} the CI on the median difference spans zero. Pre-specified as
+        underpowered at roughly five targets per group.
+  \item \textbf{H6} --- enabling templates raises accuracy on targets whose homologues
+        were available. \emph{Falsified if} the paired difference CI spans zero.
+\end{itemize}
+
+\subsection*{Validation of the scoring pipeline}
+
+The scoring pipeline was validated in both directions before use. Scoring each reference
+structure against itself returns DockQ $=1.000$, iRMSD $=0.000$ and $f_{\mathrm{nat}}
+=1.000$ in every case. A negative control translating one chain by 0, 2, 5, 15 and
+40\,\AA{} returns DockQ $1.0000$, $0.7212$, $0.3658$, $0.0955$ and $0.0164$ with iRMSD
+$0.00$, $0.92$, $2.32$, $7.04$ and $19.16$\,\AA---monotonic, and crossing the acceptable
+threshold between 5 and 15\,\AA. An end-to-end smoke test additionally asserts that a
+perfect prediction yields zero arrangement error.
+
+\subsection*{Construction of the training windows}
+
+Release dates for all 182{,}454 PDB entries released on or before 2021-09-30
+were retrieved from the RCSB. The \texttt{pdb\_seqres} database was streamed from the
+RCSB and filtered on the fly to each training window, then de-duplicated to unique
+sequences: 91{,}178 unique sequences covering 396{,}857 chains for the
+pre-2018-04-30 window, and 120{,}950 unique sequences covering 592{,}073 chains
+for the pre-2021-09-30 window. Each of the 59 benchmark chains was searched against each
+%% Written out, not \cite'd. This file has no bibliography -- the journal wants the
+%% supplement as one self-contained file and the reference list belongs to the paper --
+%% so \cite{steinegger2017} here resolved to a bare "?" in the PDF. It is the only
+%% citation in the supplement; a one-entry bibliography would be worse than the name.
+window with MMseqs2 (Steinegger and S\"{o}ding, 2017) at sensitivity 7.5 and
+$E \leq 10^{-3}$. Hits
+were expanded to the PDB entries containing them, and each target's own entry was
+excluded from its own evidence.
+
+\subsection*{Compute budget for the one-model deviation}
+
+A measured
+473-residue target required 20.3~min of T4 time at five models, putting the two primary
+arms at roughly 28.6 GPU-hours on the 10 Set~A primary targets---beyond the free-tier
+compute available to this study.
+
+The alternative considered and rejected was excluding the three largest
+targets, which would have removed precisely the large multi-chain assemblies H4 predicts
+will fail and biased accuracy upward.
+
+\subsection*{Integrity gate on the settings shared across arms}
+
+Settings that must be identical across arms---MSA mode, recycles, seed, model count,
+ranking---are fixed in a protocol document and verified by an automated integrity gate
+(\texttt{scripts/08}) that checks, per target and arm, that the top-ranked model and its
+score file exist, that the model count is as expected, and that the filename carries the
+expected weights tag, which catches a run accidentally executed with the wrong weights.
+
+\subsection*{Validation of the arrangement measurement}
+
+The arrangement measurement is validated against synthetic deformations of reference
+structures, where the correct answer is known in advance. Table~\ref{tab:validation}
+reports the full sweep and Fig.~\ref{fig:supp_arrangement} shows it graphically.
+
+\begin{table}[!t]
+\centering
+\caption{Validation of the arrangement measurement against synthetic deformations of
+reference structures, where the correct answer is known in advance. Top: one chain of
+7MRK rotated about its own centroid. Bottom: 9OUA chain~A bent at its midpoint.
+Per-chain TM stays at unity throughout the top block, which is the point---the folds are
+perfect while the arrangement is wrong.}
+\label{tab:validation}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\multicolumn{5}{|c|}{\textbf{Inter-chain rotation recovery (7MRK)}} \\
+\hline
+\textbf{Applied} & \textbf{Recovered} & \textbf{Error} & \textbf{TM chain A} &
+\textbf{TM chain B} \\
+\hline
+$0^\circ$  & $0.00^\circ$  & $0.00^\circ$ & 1.0000 & 1.0000 \\
+$5^\circ$  & $5.00^\circ$  & $0.00^\circ$ & 1.0000 & 1.0000 \\
+$15^\circ$ & $15.00^\circ$ & $0.00^\circ$ & 1.0000 & 1.0000 \\
+$45^\circ$ & $45.00^\circ$ & $0.00^\circ$ & 1.0000 & 1.0000 \\
+$90^\circ$ & $90.00^\circ$ & $0.00^\circ$ & 1.0000 & 1.0000 \\
+\hline
+\multicolumn{5}{|c|}{\textbf{Within-chain hinge bend (9OUA chain A)}} \\
+\hline
+\textbf{Bend} & \textbf{Whole chain} & \textbf{$w$=50} & \textbf{$w$=100} &
+\textbf{$w$=200} \\
+\hline
+$0^\circ$  & 0.00\,\AA  & 0.00\,\AA & 0.00\,\AA & 0.00\,\AA \\
+$10^\circ$ & 1.88\,\AA  & 0.00\,\AA & 0.00\,\AA & 0.36\,\AA \\
+$30^\circ$ & 5.57\,\AA  & 0.00\,\AA & 0.00\,\AA & 1.08\,\AA \\
+$60^\circ$ & 10.91\,\AA & 0.00\,\AA & 0.00\,\AA & 2.08\,\AA \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection*{A domain parser that is not used}
+
+We also implemented a recursive spectral domain parser to measure inter-domain
+arrangement within chains explicitly. It behaved inconsistently on this benchmark,
+leaving 8G81's 539-residue multi-LNS-domain ectodomain unsplit while splitting 7Y4Q
+asymmetrically, and its behaviour was governed by an arbitrary split-quality threshold.
+Rather than tune that threshold---which would make the reported quantity a function of a
+chosen parameter---we report the parameter-free window analysis. The parser ships in the
+released code but is used for no reported quantity.
+
+\clearpage
+
+\section*{Supplementary Results}
+
+\subsection*{The full H4 covariate screen}
+\label{supp:h4}
+
+Nothing in this section survives multiple-testing correction, and we report it
+as exploratory. Sixteen covariates were tested in each arm against DockQ with
+Benjamini--Hochberg control; the smallest adjusted value in either arm is
+$q = 0.60$.
+
+The largest raw association is with the arrangement error itself: inter-chain rotation
+correlates negatively with DockQ at $\rho = -0.733$ [$-0.948$, $-0.178$]
+($p = 0.025$, $q = 0.60$) for v2.2 and $\rho = -0.633$ [$-0.940$, 0.043]
+($p = 0.067$) for v2.3. That is close to a restatement of H1 rather than an independent
+finding --- a complex whose chains are rotated apart will score badly at its interface
+almost by definition --- and we flag it as such.
+
+The structural covariates the hypothesis actually named are flat. Interface area gives
+$\rho = -0.100$ ($p = 0.80$) for v2.2 and $0.150$ ($p = 0.70$) for v2.3; interface
+residue count $0.042$ and $0.293$; total length $0.183$ and $0.433$; number of chains
+in the assembly $-0.455$ and $-0.257$; resolution $-0.117$ and $-0.318$; unresolved
+fraction of the two partners between $-0.450$ and $0.650$. Training-window identity is
+likewise flat ($\rho = 0.083$ and $0.183$ for the least-known chain).
+
+Two pre-registered covariates cannot be tested at all. Interface glycans are present in
+too few references to vary within the predicted set, so their apparent correlations
+($\rho = -0.183$ and $0.091$ for a glycan at the interface, $-0.548$ for a bridging
+glycan in both arms) rest on a handful of targets and are reported as untestable rather
+than null. With nine targets only very large effects are distinguishable from noise;
+the honest summary is that this study cannot say what predicts failure, and these
+numbers exist to be pooled with other benchmarks rather than to stand alone.
+
+\clearpage
+
+%% <<< SLOT fig:supp_arrangement
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/figC_arrangement_validation.png}{%
+  \includegraphics[width=0.96\textwidth]{../../figures/figC_arrangement_validation.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figC\_arrangement\_validation.png}}}%
+}
+\caption{The arrangement measure validated against known deformations, so H1 rests on a measurement rather than on comparing two differently normalised scores. (a) One chain is rotated by a known angle about its own centroid; the recovered angle matches, while per-chain TM-score is unchanged. (b) One chain is bent at a hinge: short windows keep fitting at near-zero RMSD while the whole chain does not, which is the signature of right folds in the wrong arrangement.}
+\label{fig:supp_arrangement}
+\end{figure*}
+%% >>> END SLOT fig:supp_arrangement
+
+%% <<< SLOT fig:supp_dataset_fig
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/figA_dataset_and_leakage.png}{%
+  \includegraphics[width=0.96\textwidth]{../../figures/figA_dataset_and_leakage.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figA\_dataset\_and\_leakage.png}}}%
+}
+\caption{The benchmark set. (a) Each complex at its PDB release date against the two documented training cutoffs; Set A lies after 2021-09-30 and is therefore leakage-free for v2.3, Set B lies before it. (b) Receptor families represented. Set B is de-duplicated to at most two cognate pairs per family; Set A is not capped.}
+\label{fig:supp_dataset_fig}
+\end{figure*}
+%% >>> END SLOT fig:supp_dataset_fig
+
+%% <<< SLOT fig:supp_homology
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/figB_training_homology.png}{%
+  \includegraphics[width=0.96\textwidth]{../../figures/figB_training_homology.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{figB\_training\_homology.png}}}%
+}
+\caption{Homology to the training window, measured rather than assumed (H5). (a) The fraction of targets for which a homologous complex -- both partners, above 30\% identity over at least half the chain, in one pre-cutoff PDB entry -- was already available. Half of the release-date-filtered Set A fails this stricter test. (b) Identity of the least-known chain of each complex, so a complex counts as novel only if its hardest chain is.}
+\label{fig:supp_homology}
+\end{figure*}
+%% >>> END SLOT fig:supp_homology
+
+%% <<< SLOT fig:supp_signature
+\begin{figure}[tb]
+\centering
+\IfFileExists{../../figures/figD_arrangement_signature.png}{%
+  \includegraphics[width=\columnwidth]{../../figures/figD_arrangement_signature.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.9\columnwidth}{\centering \awaiting{figD\_arrangement\_signature.png}}}%
+}
+\caption{DockQ against global C$\alpha$-RMSD per target (H1), the companion to Fig.~\ref{fig:interface_vs_global}. The upper-left region -- low RMSD, low DockQ -- is the H1 signature: chains folded correctly and placed wrongly. The dashed vertical line is at 5\,\AA.}
+\label{fig:supp_signature}
+\end{figure}
+%% >>> END SLOT fig:supp_signature
+
+%% <<< SLOT fig:supp_covariates
+\begin{figure}[tb]
+\centering
+\IfFileExists{../../figures/figE_covariates.png}{%
+  \includegraphics[width=\columnwidth]{../../figures/figE_covariates.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.9\columnwidth}{\centering \awaiting{figE\_covariates.png}}}%
+}
+\caption{Spearman correlation between DockQ and each screened covariate (H4), with bootstrap confidence intervals. This screen is exploratory: nothing in it survives multiple-testing correction and no conclusion is drawn from it.}
+\label{fig:supp_covariates}
+\end{figure}
+%% >>> END SLOT fig:supp_covariates
+
+%% <<< SLOT tab:supp_dataset
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{All 29 benchmark complexes. \emph{Stoich.} is the stoichiometry of biological assembly 1; the primary prediction arm models the minimal heterotypic unit, and scoring is against assembly 1 (Section~\ref{subsec:inputs}). BSA is buried surface area of the largest heterotypic interface and \emph{Iface res.} its residue count, both from the deposited coordinates. \emph{Hom.} marks targets for which a single pre-cutoff PDB entry already contained homologues of all partners; \emph{Min.\ id.} is the maximum sequence identity of the least-well-covered chain to anything in that window (Section~\ref{subsec:homology}). This table carries every column of the per-target listing; the main text keeps none, for the page limit.}
+\label{tab:supp_dataset}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{|l|l|l|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{PDB} & \textbf{Set} & \textbf{Family} & \textbf{Method} & \textbf{Res.} & \textbf{Date} & \textbf{Len.} & \textbf{Chains} & \textbf{Stoich.} & \textbf{BSA} & \textbf{Iface res.} & \textbf{Hom.} & \textbf{Min.\ id.} \\
+\hline
+10RJ & A & neuropilin-VEGF & cryo-EM & 3.34 & 2026-06-10 & 1776 & 12 & 1:4;2:4;3:4 & 1007 & 53 & no & 0.82 \\
+7MRK & A & contactin/IgSF & X-ray & 2.05 & 2022-01-05 & 493 & 2 & 1:1;2:1 & 641 & 36 & no & 0.83 \\
+7MRN & A & contactin/IgSF & X-ray & 3.50 & 2022-01-05 & 483 & 2 & 1:1;2:1 & 616 & 31 & no & 0.93 \\
+7MRS & A & contactin/IgSF & X-ray & 2.93 & 2022-01-05 & 497 & 2 & 1:1;2:1 & 591 & 33 & no & 0.69 \\
+7ZA3 & A & netrin-DCC/neogenin/UNC5 & X-ray & 4.00 & 2022-11-02 & 732 & 8 & 1:4;2:4 & 692 & 36 & no & 0.24 \\
+8E51 & A & cadherin/protocadherin & X-ray & 2.59 & 2023-03-22 & 473 & 2 & 1:1;2:1 & 1176 & 66 & yes & 0.76 \\
+8EGW & A & cadherin/protocadherin & X-ray & 2.30 & 2023-02-22 & 784 & 2 & 1:1;2:1 & 1573 & 92 & yes & 0.41 \\
+8G81 & A & neurexin-partner & cryo-EM & 3.22 & 2025-05-14 & 1340 & 4 & 1:2;2:2 & 561 & 30 & yes & 0.97 \\
+9AZ3 & A & netrin-DCC/neogenin/UNC5 & cryo-EM & 3.90 & 2025-08-20 & 589 & 2 & 1:1;2:1 & 1351 & 77 & yes & 0.97 \\
+9N4T & A & GluK-Neto & cryo-EM & 3.22 & 2025-09-17 & 1433 & 6 & 1:4;2:2 & 1719 & 88 & yes & 1.00 \\
+7OL4 & A & contactin/IgSF & X-ray & 4.80 & 2022-12-14 & 1209 & 4 & 1:2;2:2 & 977 & 48 & yes & 0.94 \\
+7Y4Q & A & semaphorin-plexin & X-ray & 4.70 & 2022-10-19 & 1246 & 4 & 1:2;2:2 & 1082 & 53 & yes & 0.63 \\
+7ZA1 & A & netrin-DCC/neogenin/UNC5 & X-ray & 4.10 & 2022-11-02 & 732 & 8 & 1:4;2:4 & 699 & 37 & no & 0.24 \\
+9OUA & A & netrin-DCC/neogenin/UNC5 & X-ray & 5.30 & 2026-11-25 & 674 & 2 & 1:1;2:1 & 829 & 48 & no & 1.00 \\
+4XXW & B & cadherin/protocadherin & X-ray & 2.26 & 2016-05-04 & 451 & 2 & 1:1;2:1 & 1020 & 58 & yes & 0.98 \\
+4YEB & B & teneurin-latrophilin & X-ray & 3.19 & 2015-08-19 & 691 & 2 & 1:1;2:1 & 852 & 43 & yes & 1.00 \\
+5E5R & B & LAR-RPTP-partner & X-ray & 2.60 & 2016-08-31 & 458 & 2 & 1:1;2:1 & 836 & 43 & yes & 0.79 \\
+5E5U & B & LAR-RPTP-partner & X-ray & 2.00 & 2016-08-31 & 463 & 2 & 1:1;2:1 & 712 & 39 & yes & 0.70 \\
+5X83 & B & netrin-DCC/neogenin/UNC5 & X-ray & 3.00 & 2017-09-06 & 323 & 4 & 1:2;2:2 & 400 & 22 & yes & 1.00 \\
+5XEQ & B & neurexin-partner & X-ray & 3.14 & 2017-07-12 & 895 & 4 & 1:2;2:2 & 1138 & 58 & yes & 0.99 \\
+6FKM & B & semaphorin-plexin & X-ray & 2.96 & 2019-02-06 & 1293 & 2 & 1:1;2:1 & 889 & 52 & yes & 1.00 \\
+6JBU & B & teneurin-latrophilin & X-ray & 1.85 & 2020-01-29 & 623 & 2 & 1:1;2:1 & 787 & 43 & yes & 1.00 \\
+6N2E & B & cadherin/protocadherin & X-ray & 2.90 & 2019-11-13 & 593 & 4 & 1:2;2:2 & 1173 & 67 & yes & 0.99 \\
+6PNP & B & neurexin-partner & X-ray & 1.94 & 2019-10-09 & 362 & 2 & 1:1;2:1 & 1244 & 64 & yes & 0.99 \\
+6POG & B & Slit/NELL-Robo & X-ray & 2.75 & 2020-05-06 & 363 & 2 & 1:1;2:1 & 901 & 49 & yes & 0.61 \\
+6POL & B & Slit/NELL-Robo & X-ray & 1.80 & 2020-05-06 & 253 & 2 & 1:1;2:1 & 863 & 47 & yes & 0.61 \\
+6Z3G & B & RGM-BMP/neogenin & X-ray & 2.78 & 2020-07-01 & 223 & 4 & 1:2;2:2 & 590 & 27 & yes & 1.00 \\
+6Z3J & B & RGM-BMP/neogenin & X-ray & 1.65 & 2020-07-01 & 213 & 4 & 1:2;2:2 & 641 & 35 & yes & 0.98 \\
+7NE1 & B & netrin-DCC/neogenin/UNC5 & X-ray & 3.15 & 2021-03-31 & 798 & 2 & 1:1;2:1 & 687 & 38 & yes & 1.00 \\
+\hline
+\end{tabular}
+\end{table*}
+
+%% >>> END SLOT tab:supp_dataset
+
+\end{document}

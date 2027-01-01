@@ -1,0 +1,45 @@
+{
+  "_README": [
+    "Author details for paper/tex/paper.tex. Edit this file, then run:",
+    "    .venv/bin/python scripts/16_make_tex_tables.py",
+    "which writes the author block into paper.tex between the AUTHOR BLOCK markers.",
+    "",
+    "Edit THIS file, never the block in paper.tex -- the next regeneration overwrites it.",
+    "",
+    "Any value starting with 'REPLACE' is a placeholder; scripts/17_check_tex.py",
+    "--submission-ready fails while one remains.",
+    "",
+    "The affiliation is the institution only. Its name, city and postcode were verified",
+    "against E-JUST's own published address and independent directory listings; the",
+    "because it was not supplied -- add yours between the opening quote and 'Egypt-Japan'",
+    "",
+    "Department taken from the author's own Google Scholar profile (Undergraduate, Department of Bioinformatics, E-JUST), which matches the department on the supervisor's profile. Verified 2026-12-30.",
+    "To add a co-author, append to 'authors'. affiliation_refs are 1-based indices into",
+    "'affiliations'; add a second affiliation string if the co-author is elsewhere.",
+    "Author order: first author did the work, supervisor last. Only corresponding authors need an 'email'."
+  ],
+  "authors": [
+    {
+      "name": "Ahmed Saber Mohammed Yousef",
+      "affiliation_refs": [
+        1
+      ],
+      "corresponding": true,
+      "email": "ahmed.yousef@ejust.edu.eg"
+    },
+    {
+      "name": "Amena Mahmoud",
+      "affiliation_refs": [
+        1
+      ],
+      "corresponding": false,
+      "role": "supervision",
+      "_note": "Supervisor of the project. Same department and institution as the first author, per her Google Scholar profile (Associate Professor, Department of Bioinformatics, E-JUST). No e-mail is recorded here: Scholar confirms a verified ejust.edu.eg address but does not publish it, and it must not be guessed. Add it and set corresponding=true if she is to be a corresponding author too."
+    }
+  ],
+  "affiliations": [
+    "Department of Bioinformatics, Egypt-Japan University of Science and Technology (E-JUST), New Borg El-Arab City, Alexandria 21934, Egypt"
+  ],
+  "running_head": "Leakage-Controlled Benchmark of AlphaFold on Neuronal Recognition Complexes",
+  "note": "Preprint; not yet submitted."
+}

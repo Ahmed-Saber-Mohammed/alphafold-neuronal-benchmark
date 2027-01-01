@@ -1,0 +1,1291 @@
+%% ============================================================================
+%%  A Leakage-Controlled Benchmark of AlphaFold-Multimer on Neuronal
+%%  Extracellular Recognition Complexes
+%%
+%%  FORMAT: Oxford University Press, oup-authoring-template -- the class OUP
+%%  supplies for Bioinformatics and its sister journals. It ships with TeX Live
+%%  and MiKTeX and is on CTAN, so this file still builds anywhere without a
+%%  manual class install, exactly as the IEEEtran version did.
+%%
+%%  SELF-CONTAINED: this single file is the whole paper. No \input files, no
+%%  .bib pass. Figures are picked up from this directory when present and
+%%  degrade to a visible box when not, so the file always compiles alone.
+%%
+%%  GENERATED REGIONS -- DO NOT EDIT BY HAND:
+%%    - the AUTHOR BLOCK, from paper/authors.json
+%%    - every "SLOT <label>" region, one per table or figure
+%%  Regenerate all of them with:
+%%      .venv/bin/python scripts/16_make_tex_tables.py
+%%  A slot carries its own position: move the whole marked region to place a
+%%  float elsewhere and regeneration will follow it there.
+%%
+%%  TO COMPILE:  tectonic -X compile paper.tex
+%% ============================================================================
+
+%% `unnumsec` was here and had to go. It suppresses the printed section numbers
+%% but still steps the counter, so every "Section~\ref{...}" in the text resolved
+%% to a number -- "Section 2 describes dataset construction" -- that appeared
+%% nowhere on the page. Eleven cross-references pointed at headings the reader
+%% could not identify. Numbered sections is also what Bioinformatics prints.
+\documentclass[webpdf,contemporary,large,namedate]{oup-authoring-template}
+
+%% amsmath, amssymb, graphicx, xcolor, array, multirow, url and hyperref are all
+%% loaded by oup-authoring-template itself; only the extras are requested here.
+\usepackage{amsfonts}
+
+%% The OUP class is not built on article and does not define `description`, which
+%% enumitem patches unconditionally when it loads -- so define it first.
+\makeatletter
+\providecommand{\descriptionlabel}[1]{\hspace\labelsep\normalfont\bfseries #1}
+\@ifundefined{description}{%
+  \newenvironment{description}%
+    {\list{}{\labelwidth\z@ \itemindent-\leftmargin
+             \let\makelabel\descriptionlabel}}%
+    {\endlist}}{}
+%% ...nor \today, which the author block uses to date the preprint.
+\@ifundefined{today}{%
+  \def\today{\number\day\space\ifcase\month\or January\or February\or March\or
+    April\or May\or June\or July\or August\or September\or October\or
+    November\or December\fi\space\number\year}}{}
+\makeatother
+\usepackage{enumitem}
+
+%% The class leaves \labelsep at zero inside lists, so every numbered item set
+%% solid against its own label: "1.To our knowledge", "2.A direct measurement".
+%% Four lists in the paper and two in the supplement read that way.
+\setlist{labelsep=0.4em}
+
+%% ---- how much of a page may be float ---------------------------------------
+%% The class ships with totalnumber 10, topnumber 5 and textfraction .06, which
+%% is a licence to put almost anything anywhere. Combined with the "!" that used
+%% to be on every float, LaTeX stacked Table 2, Fig. 1 and Fig. 2 onto one page
+%% and left the pages either side without a figure. These limits, and dropping
+%% the "!" in scripts/16, are what spread them.
+%%
+%% topnumber/totalnumber are per column and govern the single-column floats;
+%% dbltopnumber governs the full-width ones, which is why a page can still carry
+%% one of each. Five configurations were built and the landing page of every
+%% float measured; this one was the best. It is as even as six floats can be when
+%% all six are referenced within three pages of each other -- see QC for what was
+%% tried and why pages 1-3 and 8-9 carry none.
+\setcounter{topnumber}{1}
+\setcounter{dbltopnumber}{1}
+\setcounter{bottomnumber}{1}
+\setcounter{totalnumber}{1}
+\renewcommand{\topfraction}{0.75}
+\renewcommand{\dbltopfraction}{0.75}
+\renewcommand{\bottomfraction}{0.5}
+\renewcommand{\textfraction}{0.2}
+%% High on purpose. A float page -- a page of floats and no text -- is exempt
+%% from topnumber and dbltopnumber, so at 0.7 LaTeX answered "one float per
+%% page" by building three float pages with two floats each and no prose.
+%% At 0.95 a float page has to be nearly full before it is worth making.
+\renewcommand{\floatpagefraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.95}
+
+%% natbib's bare \cite is \citet -- the textual form. Every one of the twenty
+%% citations in this paper is parenthetical: the prose already names the authors
+%% ("AlphaFold2 \cite{jumper2021}"), so \citet printed "AlphaFold2 Jumper et al.
+%% (2021)" and the sentence read as though the citation were its subject.
+%% \citep gives "AlphaFold2 (Jumper et al., 2021)". If a genuinely textual
+%% citation is ever wanted, write \citet for that one.
+\let\cite\citep
+
+%% Figures are read from the repository's figures/ directory, which is what
+%% scripts/10 and scripts/19 write and what scripts/17 checks. Copies used to be
+%% kept alongside the .tex as well, and went stale: the PDF was built from an older
+%% fig2 than the one the scripts had regenerated. One source of truth instead.
+\graphicspath{{../../figures/}}
+
+%% The supplementary figures and table live in supplementary.tex, which is a
+%% separate file because the journal wants the additional material in one file of
+%% its own. xr reads its .aux so \ref{fig:supp_*} resolves to the real S-numbers:
+%% without it the main text would carry hand-written numbers that drift silently.
+%% Build supplementary.tex first; scripts/17 fails if its .aux is missing or stale.
+\usepackage{xr}
+\externaldocument{supplementary}
+
+%% ---- unfilled-result marker -------------------------------------------------
+%% Deliberately loud. A result that has not been computed must look like one.
+%% \mbox, so the marker cannot be broken across a line or a column. It was
+%% breakable, and in the Data and Code Availability section it split across the
+%% column boundary: one column ended "...are released at [AWAITING" and the next
+%% began "PREDICTIONS: data repository DOI -- deposit not yet made].", which
+%% reads as corrupted output rather than as a deliberate placeholder.
+%% An \mbox only stays inside the column if the text is short, so the argument is
+%% now a few words naming the gap; the reason it is still open belongs in
+%% QC_AND_SUBMISSION.md, not in the typeset page.
+%% "AWAITING PREDICTIONS" was also wrong by this point: it was written when every
+%% marker stood for an unscored prediction, and it now labels a missing DOI and a
+%% missing funding statement. "TO FILL" covers all three without misdescribing any.
+\newcommand{\awaiting}[1]{%
+  \mbox{\textcolor{red}{\textbf{[TO FILL:}\ \textit{#1}\textbf{]}}}}
+
+%% ---- title-page furniture the template leaves unfinished --------------------
+%% Two marks on page 1 are the class's own, not ours, and both read as an
+%% unfinished document:
+%%
+%%   * a grey rectangle, \rule{45pt}{55pt} in black!20, which is where the
+%%     publisher drops the journal logo at production. Until then it is a grey
+%%     box on the first page of the manuscript an editor opens.
+%%   * the word "doi:" with nothing after it. The label is hardcoded, so it
+%%     prints whether or not \DOI has been given one, and this paper has none:
+%%     the DOI does not exist until the journal assigns it, and inventing a
+%%     plausible-looking one is not an option.
+%%
+%% Both are patched out of \@maketitle rather than edited in the class, so the
+%% file still builds against a stock oup-authoring-template. The logo keeps its
+%% 45pt of horizontal space, so the header's geometry is untouched; the doi
+%% label is dropped, and with \DOI empty the line simply collapses. Give \DOI a
+%% real value when the journal assigns one and the line comes back by itself.
+%% \patchcmd changes the first match only and the class repeats both tokens once
+%% per layout branch, hence the loop.
+\usepackage{etoolbox}
+\makeatletter
+\newcount\oupfixtries
+\loop\ifnum\oupfixtries<12
+  \patchcmd{\@maketitle}{\rule{45pt}{55pt}}{\hspace*{45pt}}{}{}
+  \patchcmd{\@maketitle}{doi: \@DOI}{\@DOI}{}{}
+  \advance\oupfixtries by 1
+\repeat
+\makeatother
+
+\journaltitle{Bioinformatics}
+\DOI{}
+\copyrightyear{2026}
+\pubyear{2026}
+\appnotes{Original Paper}
+\editor{}
+
+\begin{document}
+
+%% NOTE ON THE TITLE. An earlier draft was titled "Fold Without Arrangement:
+%% ...", which asserts the H1 result -- correctly folded chains, incorrectly
+%% placed -- in the title, before H1 has been measured. That is precisely the
+%% kind of pre-committed conclusion this study is set up to avoid, so the title
+%% is now descriptive and promises nothing unmeasured. If H1 survives the data,
+%% "Fold Without Arrangement" is a good title and can be restored then.
+\title[Leakage-controlled benchmark of AlphaFold-Multimer]{A Leakage-Controlled
+Benchmark of AlphaFold-Multimer on Neuronal Extracellular Recognition Complexes}
+
+%% <<< AUTHOR BLOCK -- from paper/authors.json -- DO NOT EDIT BY HAND
+%% Edit paper/authors.json, then rerun scripts/16. Never edit this block.
+%% OUP oup-authoring-template markup: \author[<aff>,<corresp>]{Name}.
+\author[1,$\ast$]{Ahmed~Saber~Mohammed~Yousef}
+\author[1]{Amena~Mahmoud}
+\authormark{Yousef and Mahmoud}
+\titlemark{Leakage-Controlled Benchmark of AlphaFold on Neuronal Recognition Complexes}
+\address[1]{Department of Bioinformatics, Egypt-Japan University of Science and Technology (E-JUST), New Borg El-Arab City, Alexandria 21934, Egypt}
+\corresp[$\ast$]{Corresponding author. \href{mailto:ahmed.yousef@ejust.edu.eg}{\texttt{ahmed.yousef@ejust.edu.eg}}}
+\access{Preprint; not yet submitted. Prepared \today.}
+%% >>> END AUTHOR BLOCK
+
+%% ---------------------------------------------------------------------------
+%% Two abstracts, one typeset. Whether Bioinformatics requires a structured abstract
+%% for Original Papers is not stated in the author guidelines and the editorial office
+%% has been asked (paper/EDITORIAL_QUERY.md). Both are live LaTeX rather than one being
+%% commented out, so the number checkers read both and neither can drift away from the
+%% Results while it waits.
+%%
+%% Flip this one word when the answer arrives.
+%% ---------------------------------------------------------------------------
+\newif\ifstructuredabstract
+\structuredabstractfalse
+
+\ifstructuredabstract
+%% ---- structured, for the Motivation / Results / Availability house style ----
+\abstract{%
+\textbf{Motivation:} Axon guidance and synaptic adhesion are mediated by extracellular
+receptor--ligand complexes whose structures are hard to determine experimentally, making
+them an attractive target for structure prediction. No published benchmark of AlphaFold
+addresses this protein class: existing family-specific evaluations are immunological,
+chemokine or GPCR. Benchmarks of PDB-trained models also control leakage by deposition
+date alone, which establishes only that a given \emph{structure} was absent from
+training, not whether a homologous \emph{complex} was.\\
+\textbf{Results:} We assembled 29 neuronal extracellular recognition complexes from
+1{,}073 screened PDB candidates under pre-registered criteria and evaluated
+AlphaFold-Multimer v2.2 and v2.3 with templates disabled. Measuring homology to each
+training window directly shows that release-date partitioning overstates novelty: a
+single pre-cutoff entry already contained homologues of all partners for 7 of 14
+nominally leakage-free targets. On 9 leakage-free targets median DockQ was 0.046 for
+v2.2 and 0.104 for v2.3, with 3/9 and 4/9 reaching CAPRI-acceptable accuracy. Chains were
+modelled well (median per-chain TM-score 0.93 and 0.88) while their relative placement was
+not (median inter-chain rotation error 38$^\circ$ and 42$^\circ$); 8 of 9 targets had
+every chain folded to TM $\geq$ 0.70 and 5 of those were misplaced by more than
+30$^\circ$. Accuracy was far higher on targets released before the training cutoff
+(median DockQ 0.435 and 0.652), but the difference-in-differences isolating v2.3's extra
+exposure was 0.008 [$-0.014$, 0.090], giving no evidence of version-specific
+memorisation. Across five seeds, two of five targets varied by more than 0.27 in DockQ,
+enough to flip a CAPRI classification, which bounds what differences of this size can
+mean.\\
+\textbf{Availability and implementation:} All scripts, the frozen pre-registration, the
+complete exclusion log and the benchmark set are released at \awaiting{data repository DOI}.\\
+\textbf{Contact:} \href{mailto:ahmed.yousef@ejust.edu.eg}{\texttt{ahmed.yousef@ejust.edu.eg}}\\
+\textbf{Supplementary information:} Supplementary data are available at
+\emph{Bioinformatics} online.
+}
+\else
+%% ---- the current narrative abstract, unchanged ----
+\abstract{%
+Axon guidance and synaptic adhesion are mediated by extracellular receptor--ligand
+complexes whose structures are difficult to determine experimentally, making them an
+attractive target for structure prediction. Yet no published benchmark of AlphaFold
+addresses this protein class: existing family-specific evaluations are immunological,
+chemokine, or GPCR. We assemble 29 neuronal extracellular recognition complexes from
+1{,}073 screened PDB candidates under pre-registered inclusion criteria, partitioned by
+deposition date against each model's documented training cutoff into a leakage-free set
+($n=14$) and a training-overlap set ($n=15$). We evaluate AlphaFold-Multimer v2.2 and
+v2.3, with templates disabled in every primary arm because a template
+search queries the present-day PDB irrespective of the weight cutoff.
+Two methodological contributions are established independently of, and prior to, any
+accuracy result. First, we measure homology
+to each training window directly rather than relying on deposition date: searching every
+benchmark chain against the PDB as it stood at each cutoff shows that a single pre-cutoff
+entry already contained homologues of all partners for 7 of 14 nominally
+leakage-free targets, and for 15 of 15 overlap targets. Release-date
+partitioning therefore overstates novelty, and we report accuracy both for the full set
+and for the stricter novel subset. Second, we separate fold accuracy from arrangement
+accuracy by direct measurement---superposing each chain alone, then measuring the
+rigid-body rotation still required to place its partner---so that the claim ``the
+interface is right but the molecule is wrong'' rests on two independent measurements
+rather than on the gap between two differently normalised scores.
+On 9 leakage-free targets, median DockQ was 0.046 for v2.2 and 0.104 for v2.3,
+with 3/9 and 4/9 reaching CAPRI-acceptable accuracy. Individual chains were
+modelled well (median per-chain TM-score 0.93 and 0.88) while their relative
+placement was not (median inter-chain rotation error 38$^\circ$ and 42$^\circ$);
+in both arms, 8 of 9 targets had every chain folded to TM $\geq$ 0.70 and 5 of
+those were misplaced by more than 30$^\circ$. Both models were far more accurate
+on targets released before the training cutoff (median DockQ 0.435 and 0.652),
+but the difference-in-differences isolating v2.3's extra exposure was 0.008
+[$-0.014$, 0.090], giving no evidence of version-specific memorisation; every
+such target already had a close homologue in the training window. Across five
+seeds, two of five targets varied by more than 0.27 in DockQ, enough to flip a
+CAPRI classification, which bounds what differences of this size can mean.
+All inclusion criteria, hypotheses, metrics and statistical tests were frozen before any
+prediction was run; the three additions made afterwards are recorded as dated entries
+with the justification that no prediction had yet been scored.
+}
+\fi
+
+\keywords{%
+AlphaFold, AlphaFold-Multimer, protein complex prediction, benchmark,
+data leakage, training-set homology, model confidence, DockQ, axon guidance,
+synaptic adhesion, neuronal cell adhesion molecules, structural bioinformatics,
+pre-registration, reproducibility.
+}
+
+\maketitle
+
+%% The abstract and keywords fill page 1, leaving room for a section heading and
+%% two lines of the Introduction -- and because the two-column body starts here,
+%% those two lines landed in the right-hand column with the left one empty. It
+%% read as a typesetting fault. \clearpage gives up the ~8% of page 1 that was
+%% left and starts the body at the top of page 2, where both columns fill.
+\clearpage
+
+%% ============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+The wiring of the nervous system depends on extracellular protein
+recognition. Growth cones navigate by reading guidance cues through receptor--ligand
+pairs such as netrin--DCC, Slit--Robo, semaphorin--plexin and ephrin--Eph, and the
+synapses they eventually form are organised by trans-synaptic adhesion complexes
+including neurexin--neuroligin, LRRTM and cerebellin--GluD assemblies
+\cite{zang2021,sudhof2018,rudenko2017,qin2020,herrera2024}. These complexes are
+structurally awkward: large multi-domain ectodomains, flexible interdomain linkers,
+heavy glycosylation, and interfaces that are often small relative to the molecular
+surface. They are correspondingly under-represented in the Protein Data Bank, which is
+precisely the situation in which a reliable structure predictor would be most valuable.
+
+AlphaFold2 \cite{jumper2021}, AlphaFold-Multimer \cite{evans2021} and AlphaFold~3
+\cite{abramson2024} have made complex prediction routine, and ColabFold
+\cite{mirdita2022} has made it accessible without local infrastructure. Whether these
+tools are trustworthy on \emph{this} protein class, however, is unknown. Published
+benchmarks are either general-purpose---Yin \emph{et al.} on complex modelling broadly
+\cite{yin2022}, Zhu \emph{et al.} on multi-chain assemblies \cite{zhu2023}, Peng
+\emph{et al.} on AlphaFold~3 \cite{peng2025}, Liu \emph{et al.} on CASP15 performance of
+an AlphaFold-Multimer pipeline \cite{liu2023}---or family-specific in families that are
+not this one: antibody--antigen \cite{yin2024}, chemokine--receptor \cite{urvas2024},
+single-pass receptor deorphanisation \cite{danneskiold2024}, peptide--protein docking
+\cite{johansson2022}. The only neuro-adjacent AlphaFold study we located concerns
+monomer stability under neurexin-1 point mutation \cite{rhoades2022}, not complex
+accuracy. A benchmark of neuronal extracellular recognition complexes has not been
+reported.
+
+\subsection{The problem with ``leakage-free''}
+
+Any benchmark of a PDB-trained model must address training-data leakage, and the standard
+remedy is to partition targets by deposition date against the model's documented training
+cutoff. We do this, using cutoffs from the model authors' own release documentation
+\cite{deepmind_v23}: 2018-04-30 for AlphaFold-Multimer v2.2 and 2021-09-30 for v2.3.
+
+A deposition-date filter, however, establishes only that a particular \emph{structure} was
+absent from training; it establishes nothing about whether a homologous \emph{complex} was
+present. These are different claims, and the gap between them is where a benchmark can
+quietly overstate what it measures. We therefore treat it as a quantity to be measured
+rather than a caveat to be stated, searching every benchmark chain against the PDB as it
+stood at each cutoff (Section~\ref{subsec:homology}).
+
+\subsection{The problem with ``interface right, molecule wrong''}
+
+A recurring observation in complex-prediction benchmarks is that interface-local accuracy
+can be high while global accuracy is poor, which is naturally read as domains placed
+correctly at the contact but not globally. The natural objection is that DockQ
+\cite{basu2016} is interface-local \emph{by construction}, so it will exceed a global
+measure whenever domains are misplaced, making the dissociation a property of the metrics
+rather than an observation about the models.
+
+We remove the objection by measuring arrangement directly
+(Section~\ref{subsec:arrangement}): each chain is superposed onto its native counterpart
+alone, giving fold accuracy; then the rigid-body rotation still required to bring its
+partner into place is measured, giving arrangement accuracy. The two are independent of
+each other and of metric normalisation, and both are validated against synthetic
+deformations where the answer is known in advance.
+
+\subsection{Contributions}
+
+\begin{enumerate}[leftmargin=*]
+  \item To our knowledge, the first benchmark of AlphaFold-Multimer
+        on neuronal extracellular recognition complexes: 29 targets drawn from 1{,}073 screened
+        candidates under pre-registered criteria, with a complete exclusion log.
+  \item A direct measurement showing that release-date partitioning overstates novelty:
+        7 of 14 nominally leakage-free targets had a homologous complex available during
+        training. We recommend that benchmarks of PDB-trained models report this
+        quantity, and release the code to compute it.
+  \item A measurement that separates fold accuracy from arrangement accuracy, validated
+        by construction, so that the interface-versus-global claim does not rest on
+        comparing two differently normalised scores.
+  \item A natural experiment for memorisation: for targets released between 2018-05-01
+        and 2021-09-30, v2.2 is leakage-free while v2.3 is not, \emph{on the same
+        targets}, permitting a difference-in-differences estimate.
+  \item A measurement of what disabling templates costs, rather than an assertion that
+        it costs nothing.
+  \item A frozen pre-registration, a reproducible pipeline, and a pre-submission audit
+        in which every manuscript number is checked against its generating file.
+\end{enumerate}
+
+The remainder of the paper is organised as follows. Section~\ref{sec:methods} describes
+dataset construction, the homology and arrangement measurements, the prediction protocol
+and the statistical plan. Section~\ref{sec:results} reports results.
+Section~\ref{sec:discussion} discusses implications and limitations, and
+Section~\ref{sec:conclusion} concludes.
+
+%% ============================================================================
+%% ============================================================================
+\section{Methods}
+\label{sec:methods}
+
+All criteria, hypotheses, metrics, thresholds and statistical tests in this section were
+frozen in a pre-registration document before any prediction was run. Three additions were
+made subsequently---the homology measurement (Section~\ref{subsec:homology}), the
+arrangement measurement (Section~\ref{subsec:arrangement}) and the templates-on arm---each
+recorded as a dated entry justified by the fact that no prediction had been run or
+scored at the time. Deviations are appended to that document rather than silently
+incorporated.
+
+\subsection{Dataset construction}
+\label{subsec:dataset}
+
+Candidate complexes were retrieved from the RCSB PDB Search API using 69 family-specific
+full-text terms across two passes (37 and 32), restricted to entries with at least two
+distinct protein entities released after 2015-01-01. This produced 1{,}073
+candidates.
+
+The eight inclusion and four exclusion criteria, frozen before any prediction was
+run, are listed in the Supplementary Methods; in summary they require a heterotypic
+complex of metazoan origin with a resolvable interface in biological assembly~1, at
+$\leq 4.0$\,\AA{} for the primary tier with a $4.0$--$5.5$\,\AA{} reserve tier reported
+separately, and exclude pathogen glycoproteins, intracellular complexes and
+crystallisation aids as the sole partner.
+
+1{,}004 candidates were excluded, each with a recorded reason, leaving
+29 complexes across 11 protein families, capped at two per family to
+limit family dominance. Table~\ref{tab:composition} summarises both sets and
+Supplementary Table~\ref{tab:supp_dataset} lists all 29 targets individually.
+
+Partitioning follows each model's documented cutoff \cite{deepmind_v23}:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Set A} ($n=14$) --- released after 2021-09-30, leakage-free for both
+        models. Ten primary ($\leq 4.0$\,\AA) plus four reserve.
+  \item \textbf{Set B} ($n=15$) --- released on or before 2021-09-30, inside the v2.3
+        window.
+\end{itemize}
+
+Within these, nine targets are leakage-free for v2.2 but not v2.3, which is the contrast
+the memorisation experiment exploits.
+
+The set spans 11 source organisms, 25 X-ray and 4 cryo-EM structures,
+resolution 1.65--5.30\,\AA{} (median 2.96), buried surface area
+400--1{,}720\,\AA$^2$ (median 852), and 22--92 interface residues (median 47).
+12 of 29 reference assemblies are higher-order than a 1:1 heterodimer; a glycan
+sits at the interface in 4 references and bridges it in 2.
+
+\subsection{Input construction}
+\label{subsec:inputs}
+
+Predictions use the \emph{deposited} SEQRES sequence of each entity, not the full-length
+UniProt sequence, so that the prediction target matches the experimental reference.
+Chain order is fixed by ascending RCSB entity identifier, applied identically across all
+arms.
+
+The primary arm models the minimal heterotypic unit (one copy per entity) even where
+assembly~1 is higher-order, for three reasons recorded in the pre-registration: it is
+what a user facing an uncharacterised pair would do; it keeps input size tractable for
+the largest targets; and it avoids assuming a stoichiometry that the prediction is
+supposed to discover. Scoring is nevertheless performed against biological assembly~1, so
+a model that recovers only part of a higher-order assembly is penalised rather than
+flattered. A supplementary arm using full assembly stoichiometry is confounded, because
+every target that would qualify falls in Set B.
+
+\subsection{Homology to each model's training window}
+\label{subsec:homology}
+
+Each of the 59 benchmark chains was searched with MMseqs2 \cite{steinegger2017} against
+every PDB sequence released on or before each model's cutoff, de-duplicated to unique
+sequences; hits were expanded to the entries containing them, and each target's own entry
+was excluded from its own evidence. The window construction, with entry and sequence
+counts, is in the Supplementary Methods.
+
+Two quantities are reported per target per window:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Per-chain maximum sequence identity} --- had this protein been seen?
+  \item \textbf{Homologous complex in window} --- does any \emph{single} entry in the
+        window contain homologues ($\geq 30\%$ identity, $\geq 50\%$ query coverage) of
+        \emph{all} partners? This is the stronger leakage proxy, because it asks whether
+        the pairing, not merely the fold, was available during training.
+\end{enumerate}
+
+Set A is accordingly split into \textbf{A-novel} (no homologous complex in the pre-2021
+window) and \textbf{A-homolog}. The whole-Set-A figure remains the headline, because that
+is what a release-date-partitioned benchmark reports; the A-novel subset is reported
+alongside as the stricter estimate. Neither is dropped in favour of whichever is more
+favourable.
+
+\subsection{Separating fold accuracy from arrangement accuracy}
+\label{subsec:arrangement}
+
+\textbf{Per-chain fold accuracy.} Each model chain is superposed onto its native
+counterpart alone (Kabsch superposition on C$\alpha$ atoms, after global sequence
+alignment of model to native), giving a per-chain RMSD and TM-score. These report whether
+each chain is correctly folded, independently of where it sits.
+
+\textbf{Inter-chain arrangement error.} The model is superposed on chain~A only, that
+transform is applied to the whole model, and we then measure the rigid-body motion still
+required to bring model chain~B onto native chain~B, reported as a rotation
+\begin{equation}
+  \theta = \arccos\!\left(\frac{\mathrm{tr}(\mathbf{R}) - 1}{2}\right)
+  \label{eq:rotation}
+\end{equation}
+and a centroid displacement. Zero means perfect relative placement, and the quantity is
+independent of how well either chain is folded.
+
+\textbf{Within-chain multi-scale fit.} Each chain is additionally fitted in sliding
+windows of 50, 100 and 200 residues. Short windows fitting well while the whole chain does
+not indicates that local structure is right and internal arrangement is wrong---the
+mechanism we hypothesise for multi-domain ectodomains on flexible linkers. Window lengths
+are declared rather than fitted, and the full sweep is reported.
+
+\textbf{Validation.} Both measurements are validated against synthetic deformations of
+reference structures, where the correct answer is known in advance: rotating one chain of
+7MRK recovers every applied angle exactly while per-chain TM stays at unity, and bending
+9OUA chain~A leaves 50-residue windows at 0.00\,\AA{} while whole-chain RMSD rises to
+10.91\,\AA. The measurement therefore separates arrangement from fold by construction
+rather than by assumption. The full sweep is Supplementary Table~\ref{tab:validation} and
+Supplementary Fig.~\ref{fig:supp_arrangement}; a recursive spectral domain parser that we
+implemented and then set aside, because its output depended on an arbitrary
+split-quality threshold, is described there too. It ships in the released code and is
+used for no reported quantity.
+
+\subsection{Prediction protocol}
+\label{subsec:protocol}
+
+AlphaFold-Multimer v2.2 and v2.3 were run through ColabFold \cite{mirdita2022}
+(\texttt{colabfold\_batch}) with MSA mode \texttt{mmseqs2\_uniref\_env}, three recycles,
+\emph{one} model, \texttt{multimer} ranking and random seed 0, on two NVIDIA T4 GPUs.
+There are four arms, identical in every setting not named here: A1 (v2.3, cutoff
+2021-09-30) and A2 (v2.2, cutoff 2018-04-30), each over all 29 targets; arm~T (v2.3,
+templates \emph{on}, 10 targets); and arm~V (v2.3, five seeds, five targets) for
+seed-to-seed spread.
+
+Templates are disabled in both primary arms. A template search queries the present-day
+PDB, not the PDB as it stood at the weight cutoff, and can therefore supply post-cutoff
+structural information irrespective of the weights. Disabling them is a deliberate
+leakage control, and arm~T measures what that control costs.
+
+AlphaFold~3 is not evaluated here. Inputs for all 29 targets were prepared for AlphaFold
+Server and are released, but the predictions have not been run: the service requires
+interactive submission under terms that must be accepted by a person, which the automated
+protocol used for the ColabFold arms could not satisfy. Every result reported below is
+therefore from AlphaFold-Multimer v2.2 and v2.3. We state this here rather than in the
+limitations alone because the study was designed with three model arms and reports two.
+
+One model per target, not five. The pre-registered protocol specified five models, the
+tool default, from which the top-ranked is normally taken; five models on the primary arms
+exceeded the free-tier compute available to this study. The deviation was recorded, dated,
+before any prediction was scored. Its cost is real and is stated here rather than only in
+the limitations: with a single model there is no cross-model ranking, so the absolute
+DockQ values reported below sit somewhat beneath what the same targets would reach under
+standard best-of-five usage, and they are therefore not directly comparable to published
+AlphaFold-Multimer benchmark figures. The deviation applies identically to every ColabFold
+arm, which share targets, weights tag aside, settings and seed, so the paired contrasts
+that carry H1--H6---above all the v2.3-versus-v2.2 comparison---are unaffected. The
+compute arithmetic, the alternative that was considered and rejected, and the automated
+integrity gate that verifies the settings shared across arms are in the Supplementary
+Methods.
+
+\subsection{Scoring}
+\label{subsec:scoring}
+
+Interface accuracy is DockQ v2 \cite{basu2016}, reported per interface and summarised per
+target by the best-scoring interface. CAPRI classes follow the standard DockQ thresholds:
+incorrect $<0.23$, acceptable $0.23$--$0.49$, medium $0.49$--$0.80$, high $\geq 0.80$.
+Success is DockQ $\geq 0.23$. Global accuracy is TM-score and C$\alpha$-RMSD over the
+concatenated complex. Model-reported confidence comprises ipTM, pTM, ranking score, mean
+pLDDT, interface pLDDT and interface PAE, the latter two computed over residues in
+contact across the interface at a 5.0\,\AA{} heavy-atom cutoff.
+
+The scoring pipeline was validated in both directions before use: every reference
+scored against itself returns DockQ $=1.000$, and a negative control translating one
+chain in steps returns a monotonic decline crossing the acceptable threshold between
+5 and 15\,\AA. Both sweeps are in the Supplementary Methods.
+
+\subsection{Statistical analysis}
+\label{subsec:stats}
+
+The unit of analysis is the target, not the interface: interfaces within one assembly
+share a sequence, an MSA and a single prediction, so treating them as independent would
+inflate $n$. Per-interface numbers are reported alongside, with the within-target spread,
+so the choice is visible.
+
+Central tendencies are medians with bias-corrected and accelerated bootstrap 95\%
+confidence intervals ($10{,}000$ resamples). Proportions use Jeffreys intervals. Paired
+comparisons between arms use the Wilcoxon signed-rank test. Associations use Spearman
+$\rho$ with bootstrap intervals. The ability of confidence to flag failure is assessed by
+ROC-AUC with a bootstrap interval. Exploratory covariate screens are corrected by
+Benjamini--Hochberg and reported as exploratory regardless of outcome.
+
+The six hypotheses H1--H6, each with the falsification criterion fixed before any
+prediction was scored, are listed in the Supplementary Methods and reproduced
+verbatim in the released pre-registration. H4 was pre-specified as exploratory and
+H5 as underpowered at roughly five targets per group.
+
+%% ============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{A benchmark set of neuronal recognition complexes}
+\label{subsec:res_dataset}
+
+Table~\ref{tab:composition} compares the two sets, and Supplementary
+Fig.~\ref{fig:supp_dataset_fig} shows both against the training cutoffs. The descriptive statistics
+in Section~\ref{subsec:dataset} are computed from the deposited coordinates, not from
+metadata.
+
+%% <<< SLOT tab:composition
+\begin{table}[tb]
+\centering
+\caption{Composition of the two benchmark sets. The last two rows are the training-window homology measurement: a release-date filter leaves half of Set A with a homologous complex already available during training.}
+\label{tab:composition}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.3cm}|c|c|}
+\hline
+\textbf{Property} & \textbf{Set A} & \textbf{Set B} \\
+\hline
+Complexes & 14 & 15 \\
+\hline
+Protein families & 7 & 8 \\
+\hline
+X-ray / cryo-EM & 10 / 4 & 15 / 0 \\
+\hline
+Resolution range (\AA) & 2.05--5.30 & 1.65--3.19 \\
+\hline
+Median resolution (\AA) & 3.42 & 2.75 \\
+\hline
+Total length (aa) & 473--1776 & 213--1293 \\
+\hline
+Interface BSA (\AA$^2$) & 561--1719 & 400--1244 \\
+\hline
+Higher-order assemblies & 7 & 5 \\
+\hline
+Glycan at interface & 4 & 0 \\
+\hline
+\textbf{Homologous complex in window} & 7 & 15 \\
+\hline
+\textbf{Median min.\ chain identity} & 0.825 & 0.994 \\
+\hline
+\end{tabular}
+\end{table}
+
+%% >>> END SLOT tab:composition
+
+\textbf{Release date alone overstates novelty.} A homologous complex---a single PDB entry
+containing homologues of all partners---was already present in the pre-2021-09-30 window
+for 7 of 14 Set~A targets and 15 of 15 Set~B targets. The median
+identity of each complex's least-well-covered chain was 0.825 in Set~A against
+0.994 in Set~B. Set~A is therefore genuinely less covered than Set~B, but half of
+it is not novel at the complex level. In the primary tier the split is five A-novel and
+five A-homolog (Supplementary Fig.~\ref{fig:supp_homology}).
+
+Individual cases illustrate the point. 9N4T (Neto2--GluK2) passes the date filter, yet
+7F56---a GluK2--Neto2 structure---was released before the cutoff with both chains at
+100\% identity, making this target effectively leaked. Conversely 9OUA (UNC5B--netrin-1)
+has both chains at 100\% identity individually, but no single pre-cutoff entry contains
+both: the proteins were known, the pairing was not. 7ZA3 and 7ZA1 (glypican-3--UNC5D)
+have a partner at 24\% identity and are the most genuinely novel targets in the set.
+
+This is a finding about benchmark construction rather than about AlphaFold: \emph{a set
+that passes a release-date leakage filter can still be half-composed of complexes whose
+homologues were available during training.} Benchmarks of PDB-trained models should
+report this quantity; we release the scripts that compute it.
+
+\subsection{Accuracy on leakage-free targets}
+\label{subsec:res_accuracy}
+
+Across the nine Set~A primary targets that were predicted, both arms place the
+\emph{median} complex below the CAPRI acceptable threshold. AlphaFold--Multimer v2.2
+reaches a median DockQ of 0.046 [0.027, 0.506] and succeeds (DockQ $\geq 0.23$) on
+0.333 [0.104, 0.652] of targets; v2.3 reaches 0.104 [0.029, 0.495] and 0.444
+[0.173, 0.746]. The CAPRI class distribution is sparse and bimodal rather than
+centred: v2.2 returns one high, one medium and one acceptable model against six
+incorrect, and v2.3 one high, one medium and two acceptable against five incorrect
+(Table~\ref{tab:results}, Fig.~\ref{fig:accuracy}). The successes are not marginal
+cases scraping past the threshold --- 7MRS reaches DockQ 0.88 in both arms --- so the
+distribution is better described as mostly-failure with a few near-solved targets than
+as uniformly mediocre.
+
+%% <<< SLOT tab:results
+\begin{table*}[t]
+\centering
+\caption{Prediction accuracy by arm on the leakage-free set. CAPRI classes follow the DockQ thresholds (incorrect $<0.23$, acceptable $0.23$--$0.49$, medium $0.49$--$0.80$, high $\geq 0.80$). Intervals are bootstrap 95\% CIs over targets ($10{,}000$ resamples).}
+\label{tab:results}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Arm} & \textbf{Stratum} & \textbf{$n$} & \textbf{Median DockQ} & \textbf{Success} & \textbf{High} & \textbf{Med.} & \textbf{Acc.} & \textbf{Inc.} \\
+\hline
+afm\_v2 & primary & 9 & 0.046 [0.027, 0.506] & 0.333 [0.104, 0.652] & 1 & 1 & 1 & 6 \\
+\hline
+afm\_v2 & secondary\_lowres & 4 & 0.225 [0.007, 0.818] & 0.500 [0.123, 0.877] & 1 & 0 & 1 & 2 \\
+\hline
+afm\_v2 & control & 15 & 0.435 [0.021, 0.757] & 0.600 [0.353, 0.812] & 3 & 4 & 2 & 6 \\
+\hline
+afm\_v3 & primary & 9 & 0.104 [0.029, 0.495] & 0.444 [0.173, 0.746] & 1 & 1 & 2 & 5 \\
+\hline
+afm\_v3 & secondary\_lowres & 4 & 0.266 [0.004, 0.840] & 0.500 [0.123, 0.877] & 1 & 1 & 0 & 2 \\
+\hline
+afm\_v3 & control & 15 & 0.652 [0.046, 0.785] & 0.600 [0.353, 0.812] & 3 & 5 & 1 & 6 \\
+\hline
+afm\_v2 & A-novel & 4 & 0.036 [0.007, 0.883] & 0.250 [0.028, 0.716] & 1 & 0 & 0 & 3 \\
+\hline
+afm\_v2 & A-homolog & 5 & 0.091 [0.028, 0.506] & 0.400 [0.094, 0.791] & 0 & 1 & 1 & 3 \\
+\hline
+afm\_v3 & A-novel & 4 & 0.045 [0.020, 0.888] & 0.250 [0.028, 0.716] & 1 & 0 & 0 & 3 \\
+\hline
+afm\_v3 & A-homolog & 5 & 0.304 [0.029, 0.495] & 0.600 [0.209, 0.906] & 0 & 1 & 2 & 2 \\
+\hline
+\end{tabular}
+\end{table*}
+
+%% >>> END SLOT tab:results
+
+%% <<< SLOT fig:accuracy
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/fig1_accuracy.png}{%
+  \includegraphics[width=0.96\textwidth]{../../figures/fig1_accuracy.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig1\_accuracy.png}}}%
+}
+\caption{Prediction accuracy by arm on the leakage-free set. Left: DockQ per target, with the CAPRI acceptable threshold (0.23) marked. Right: CAPRI class distribution. A-novel targets (no homologous complex in the training window) are distinguished from A-homolog.}
+\label{fig:accuracy}
+\end{figure*}
+%% >>> END SLOT fig:accuracy
+
+Restricting to the A-novel subset, those targets with no homologous complex available
+anywhere in the pre-2021 training window, does not rescue the picture and does not
+clearly worsen it either: median DockQ is 0.036 [0.007, 0.883] for v2.2 and 0.045
+[0.020, 0.888] for v2.3, with a success rate of 0.250 [0.028, 0.716] in both arms
+($n=4$). The A-homolog subset reaches 0.091 [0.028, 0.506] and 0.304 [0.029, 0.495]
+respectively ($n=5$). With four and five targets per group these subsets cannot
+separate the two explanations, and we report them because the comparison was
+pre-registered, not because it settles anything.
+
+One target, 10RJ, is absent from both arms. It exhausted the memory of the 15\,GB
+GPU it was assigned: at 1776 residues the prediction requested a single 10.49\,GiB
+allocation and terminated before producing a structure. This is a compute failure, not
+a prediction failure. It is recorded in \texttt{data/not\_attempted.csv} for both arms
+and must not be read as evidence that large assemblies are modelled badly, because no
+model was ever produced to score. Because the failure is identical in both arms, the
+paired v2.2-versus-v2.3 contrast remains balanced at $n=9$.
+
+\subsection{Fold accuracy versus arrangement accuracy (H1)}
+\label{subsec:res_h1}
+
+This is the clearest signal in the data, and it survives the obvious objection to it.
+
+Measured directly, the individual chains are modelled well while their relative
+placement is not. For v2.2 the median per-chain TM-score is 0.934 [0.838, 0.976] and
+the worst chain in each target still reaches 0.893 [0.734, 0.964], at a median
+per-chain RMSD of 1.75 [0.78, 3.31]\,\AA{}. Yet the median inter-chain rotation error
+is $38.1$ [8.5, 169.4]$^\circ$ and the median centroid displacement 24.9 [4.6, 51.5]\,\AA{}.
+The v2.3 arm behaves the same way: per-chain TM 0.876 [0.837, 0.965], worst chain
+0.850 [0.747, 0.948], rotation error $41.7$ [11.0, 146.9]$^\circ$, centroid
+displacement 12.8 [4.7, 32.9]\,\AA{}. In both arms 8 of 9 targets have every
+chain folded to TM $\geq 0.70$, and 5 of those 8 are nonetheless misplaced by more
+than $30^\circ$. Fold quality and placement quality are close to independent:
+Spearman $\rho$ between worst-chain TM and inter-chain rotation is 0.650
+[0.105, 0.895] ($p = 0.058$) for v2.2 and 0.483 [$-0.316$, 0.719] ($p = 0.19$) for
+v2.3 (Fig.~\ref{fig:interface_vs_global}).
+
+%% <<< SLOT fig:interface_vs_global
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/fig2_interface_vs_global.png}{%
+  \includegraphics[width=0.52\textwidth]{../../figures/fig2_interface_vs_global.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig2\_interface\_vs\_global.png}}}%
+}
+\caption{Interface-local against global accuracy (H1). DockQ against global TM-score per target; the dotted line is equality and the dashed line the CAPRI acceptable threshold. Points below the diagonal are complexes whose chains score well globally while the interface does not. The companion view against global C$\alpha$-RMSD is Supplementary Fig.~\ref{fig:supp_signature}.}
+\label{fig:interface_vs_global}
+\end{figure*}
+%% >>> END SLOT fig:interface_vs_global
+
+The window sweep locates the error on the length scale where a rigid-body argument
+predicts it. Fitting 50-residue windows gives a median RMSD of 0.61 [0.48, 1.17]\,\AA{}
+for v2.2; 100-residue windows 0.85 [0.62, 2.40]\,\AA{}; 200-residue windows
+1.29 [0.78, 2.54]\,\AA{}; the whole chain 1.75 [0.78, 3.31]\,\AA{} (v2.3:
+0.73, 0.97, 1.49 and 2.30\,\AA{} respectively). Local geometry is essentially correct
+and the discrepancy accumulates with the span being fitted, which is the signature of
+correctly built pieces assembled at the wrong angle rather than of locally wrong
+structure.
+
+For comparability with published benchmarks we also report the purely metric-based
+version of the same claim. The paired difference DockQ $-$ TM is $-0.571$
+[$-0.664$, $-0.354$] for v2.2 (Wilcoxon $p = 0.0078$) and $-0.570$
+[$-0.658$, $-0.335$] for v2.3 ($p = 0.0078$), while the two measures remain strongly
+rank-correlated (Spearman $\rho = 0.833$, $p = 0.0053$ for v2.2; $\rho = 0.750$,
+$p = 0.020$ for v2.3). We stress that this comparison alone would not establish H1,
+because DockQ is interface-local and TM-score is global by construction, so a gap
+between them is partly a property of the metrics. The per-chain and inter-chain
+measurements above are independent of that objection, and they agree. The narrower
+literature signature --- an acceptable interface combined with a global RMSD above
+5\,\AA{} --- is rare here (0/9 for v2.2, 1/9 for v2.3), which is expected given how few
+interfaces are acceptable at all.
+
+\subsection{Does the model know when it is wrong? (H2)}
+\label{subsec:res_h2}
+
+The model's own confidence separates its successes from its failures well, but the
+estimate is fragile at this sample size and should be read with that in mind.
+
+Ranking targets by ipTM orders them perfectly against the acceptable threshold in both
+arms: ROC-AUC 1.000 [1.000, 1.000] ($n = 9$). The interface-aware scores behave
+comparably --- pDockQ2 0.944 [0.700, 1.000] for v2.2 and 1.000 [1.000, 1.000] for
+v2.3; ipSAE 1.000 [1.000, 1.000] in both; $-$interface PAE 0.889 [0.550, 1.000] and
+0.950 [0.700, 1.000] --- whereas the pLDDT-based measures are weaker, as expected for a
+per-residue confidence applied to an inter-chain question: interface pLDDT 0.778
+[0.375, 1.000] and 0.700 [0.250, 1.000], mean pLDDT 0.833 [0.500, 1.000] and 0.800
+[0.333, 1.000] (Fig.~\ref{fig:confidence}).
+
+%% <<< SLOT fig:confidence
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/fig3_confidence.png}{%
+  \includegraphics[width=0.96\textwidth]{../../figures/fig3_confidence.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig3\_confidence.png}}}%
+}
+\caption{Model-reported confidence against realised accuracy (H2). ipTM, interface PAE and interface pLDDT plotted against DockQ, with ROC curves for flagging incorrect predictions (DockQ $<0.23$).}
+\label{fig:confidence}
+\end{figure*}
+%% >>> END SLOT fig:confidence
+
+An AUC of 1.000 with a confidence interval of [1.000, 1.000] is a small-sample
+artefact of presentation, not a claim of perfection. With nine targets and only three
+or four of them acceptable, every bootstrap resample happens to preserve perfect
+separation; the interval reports the resampling spread, not the uncertainty a reader
+should attach to the number. We therefore do not claim that ipTM is a perfect
+discriminator, only that on this set no failure outranked a success.
+
+The practically important asymmetry is the direction of the errors. There were
+\emph{no} confident failures in either arm: no target with ipTM $\geq 0.80$ fell below
+DockQ 0.23. There were under-confident successes: two for v2.2 (7MRS, 8EGW) and three
+for v2.3 (7MRS, 8EGW, 9N4T). At the conventional ipTM $\geq 0.80$ operating point only
+one prediction per arm would be accepted at all, so a user applying that cut to these
+receptor--ligand complexes would discard most of the models that were in fact usable
+while admitting none that were wrong. On this evidence ipTM is better used as a ranking
+signal than as an accept/reject gate, and the threshold that suits monomers is too
+conservative here.
+
+\subsection{How much accuracy is memorisation? (H3)}
+\label{subsec:res_h3}
+
+Two things are true at once here, and separating them is the point of the design.
+
+Both models are far more accurate on targets released before the training
+cutoff. On Set~B, median DockQ is 0.435 [0.021, 0.757] for v2.2 and 0.652
+[0.046, 0.785] for v2.3, with a success rate of 0.600 [0.353, 0.812] in both arms
+($n=15$). The corresponding Set~A primary figures are 0.046 and 0.104, at 0.333
+and 0.444. Taken alone, that gap looks like a dramatic leakage effect.
+
+%% <<< SLOT fig:leakage
+\begin{figure*}[t]
+\centering
+\IfFileExists{../../figures/fig4_leakage.png}{%
+  \includegraphics[width=0.52\textwidth]{../../figures/fig4_leakage.png}%
+}{%
+  \fbox{\parbox[c][38mm][c]{0.92\textwidth}{\centering \awaiting{fig4\_leakage.png}}}%
+}
+\caption{The leakage experiment (H3). DockQ for each target under v2.2 and v2.3, joined per target and grouped by leakage status: leakage-free for both models, released in the cutoff gap and so seen by v2.3 only, or seen by both. The difference-in-differences across these groups is the quantity the two cutoffs were chosen to isolate.}
+\label{fig:leakage}
+\end{figure*}
+%% >>> END SLOT fig:leakage
+
+It is not attributable to memorisation by either model specifically. The
+difference-in-differences, which is the quantity the two cutoffs were chosen to
+isolate, is \textbf{0.008 [$-0.014$, 0.090]} --- a confidence interval that
+comfortably includes zero. Its components are: $\Delta$ DockQ (v2.3 $-$ v2.2) of
+0.013 [0.002, 0.022] on targets leakage-free for both ($n=13$); 0.021
+[$-0.003$, 0.103] on the targets released in the cutoff gap, seen by v2.3 and not
+by v2.2 ($n=9$); and 0.010 [0.007, 0.025] on targets both models saw ($n=6$)
+(Fig.~\ref{fig:leakage}).
+
+
+So v2.3 holds a small, consistent edge over v2.2 \emph{everywhere}, including on
+targets neither model could have seen --- which is what one expects from a better
+model --- and it does \emph{not} gain extra ground on the targets only it was
+trained on. H3 is not supported by this experiment.
+
+The honest reading of the Set~A/Set~B gap is therefore that it reflects what
+distinguishes those sets besides date. Every Set~B target has a homologous complex
+in the pre-2021 window (15/15, median identity of the least-known chain 0.994)
+against half of Set~A (7/14, median 0.825). Older, well-studied complexes are
+easier for reasons that have nothing to do with a particular model's weights.
+Date-based splits alone cannot separate these explanations, which is precisely
+why we measured training-window homology directly rather than treating release
+date as a proxy for novelty.
+
+Two limits on this conclusion. The difference-in-differences interval is wide
+enough ($-0.014$ to 0.090) to accommodate a modest memorisation effect, so this
+is a failure to detect, not a demonstration of absence. And its point estimate,
+0.008, is \emph{smaller than the seed-to-seed standard deviation} of a single
+target re-run with different random seeds (median 0.009; see
+\S\ref{subsec:res_variability}). An effect below the noise floor of the method
+cannot be resolved by adding targets of this kind alone.
+
+
+\subsection{Does prior homology explain accuracy? (H5)}
+\label{subsec:res_h5}
+
+Within Set~A, targets with a homologous complex already in the pre-2021 window score
+higher than those without, but not separably so. For v2.2 the A-novel group ($n=4$)
+has a median DockQ of 0.036 [0.007, 0.883] against 0.091 [0.028, 0.506] for A-homolog
+($n=5$), a median difference of 0.054 [$-0.792$, 0.469] (Mann--Whitney $p = 0.56$). For
+v2.3 the same comparison gives 0.045 [0.020, 0.888] against 0.304 [0.029, 0.495], a
+difference of 0.259 [$-0.584$, 0.450] ($p = 0.56$). Sequence identity of the
+least-known chain does not track accuracy either: Spearman $\rho = 0.083$
+[$-0.670$, 0.895] ($p = 0.83$) for v2.2 and $0.183$ [$-0.607$, 1.000] ($p = 0.64$) for
+v2.3.
+
+This comparison is underpowered by design and we draw no conclusion from it. With four
+and five targets per group the intervals span nearly the whole range of the measure. An
+interval containing zero here means the study could not detect an effect of this size,
+not that no effect exists, and the point estimates --- both positive, and larger for
+v2.3 --- are at least consistent with prior homology helping. Set~B, where every target
+has a homologue in the window, is where this question is actually addressed.
+
+\subsection{Does the template search leak? (H6)}
+\label{subsec:res_h6}
+
+Across the nine Set~A primary targets, run with identical weights and an identical seed
+so that templates are the only difference, median DockQ is 0.104 [0.029, 0.495] with
+templates off and 0.325 [0.018, 0.909] with templates on. The paired difference is
+0.010 [$-0.016$, 0.777] (Wilcoxon $p = 0.20$).
+
+The median difference is small while the interval is very wide, and the two summaries
+disagree for a reason worth stating: templates help enormously on a few targets and not
+at all on most. Where a homologous complex already existed in the pre-2021 window
+($n=5$), the gain is 0.000 [$-0.022$, 0.251]; where none did ($n=4$), it is 0.405
+[$-0.002$, 0.853]. That direction is the one leakage predicts --- the template search
+contributes most exactly where the weights contain least. With four and five targets per
+group neither interval excludes zero, so this is suggestive rather than established. It
+does support the decision taken in advance to disable templates in the primary arms: had
+they been left on, accuracy on the targets that best approximate genuinely novel
+prediction would have been inflated by a retrieval step a release-date filter does not
+control.
+
+
+\subsection{Unit of analysis: per-interface results}
+\label{subsec:res_interface}
+
+Because the primary arms model the minimal heterotypic unit, each prediction contains
+exactly one interface: 9 interfaces across 9 targets in each arm. The per-interface and
+per-target views therefore coincide here --- median per-interface DockQ 0.046
+[0.027, 0.506] for v2.2 and 0.104 [0.029, 0.495] for v2.3, identical to the median of
+per-target medians --- and the within-target spread across interfaces is undefined rather
+than small. We report it because the two units diverge as soon as a model contains
+several copies of an interface, which would change $n$ by up to a factor of four in this
+set; interfaces within one assembly share a sequence, an MSA and a single forward pass,
+so treating them as independent would inflate the effective sample size. It is recorded
+here so that the reported $n$ cannot be mistaken for a choice that flattered the
+statistics.
+
+\subsection{What predicts failure? (H4, exploratory)}
+\label{subsec:res_h4}
+
+Nothing in this section survives multiple-testing correction, and we report it as
+exploratory. Sixteen covariates were tested in each arm against DockQ with
+Benjamini--Hochberg control; the smallest adjusted value in either arm is $q = 0.60$.
+The largest raw association is with the arrangement error itself, which is close to a
+restatement of H1 rather than an independent finding; every structural covariate the
+hypothesis actually named is flat, and two cannot be tested at all because interface
+glycans do not vary within the predicted set. With nine targets only very large effects
+are distinguishable from noise, so the honest summary is that this study cannot say what
+predicts failure. The full screen, with every coefficient and interval, is in the
+Supplementary Results and Supplementary Fig.~\ref{fig:supp_covariates};
+the numbers exist to be pooled with other benchmarks rather than to stand alone.
+
+\subsection{Stoichiometry and sampling variability}
+\label{subsec:res_variability}
+
+Five targets were each predicted with five random seeds under otherwise identical
+settings. The median per-target DockQ range across seeds is 0.023 [0.013, 0.317]
+and the median per-target standard deviation is 0.009 [0.005, 0.117]. Taken at the
+median, run-to-run scatter is small.
+
+The median badly understates the problem, because the scatter is grossly
+unequal across targets. Three targets are stable --- 7MRS spans 0.869--0.893,
+8EGW 0.497--0.519, 7ZA1 0.008--0.020, all with standard deviations below 0.01.
+The other two are not: 10RJ spans 0.270--0.587 (SD 0.117) and 9N4T spans
+0.076--0.350 (SD 0.097). For those, the choice of seed moves DockQ by
+more than the entire difference between the two model versions anywhere in this
+study.
+
+The consequence for how results are reported is concrete. 9N4T straddles the CAPRI
+acceptable threshold: only two of its five seeds land at or above 0.23 and three
+fall below --- and two of those three (0.229 and 0.226) miss it by less than 0.005.
+Its success/failure classification is therefore partly determined by
+the random seed, and any single-seed success rate --- including the ones in
+Table~\ref{tab:results} --- carries a corresponding instability that a binomial
+confidence interval does not capture.
+
+This is the floor against which every other comparison in this paper must be read.
+The difference-in-differences that tests H3 is 0.008, below the median seed-to-seed
+standard deviation of 0.009. The between-arm difference in median DockQ on Set~A
+primary is 0.058. Neither is large relative to the scatter a single target shows
+when nothing changes but the seed. We therefore decline to interpret either as a
+real effect, and we report the variability arm first in the discussion rather than
+as a technical appendix, because it bounds what the rest of the study can claim.
+
+%% ============================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+The interpretation of each hypothesis was committed to in advance, in both directions, so
+that the discussion cannot be retrofitted to whichever result arrived.
+
+\textbf{H1.} If correctly folded chains (per-chain TM $\geq 0.70$) are nonetheless
+misplaced by tens of degrees, the failure mode is arrangement rather than folding, and the
+practical implication is concrete: a user should trust the local structure of each subunit
+considerably more than the relative geometry of the assembly, and interface-local
+confidence should not be read as confidence in the quaternary arrangement. Had fold
+quality and placement quality moved together, the dissociation would not exist and the
+DockQ-versus-TM gap would have been a metric artefact, which we would have reported as
+such.
+
+\textbf{H2.} If ipTM separates failures poorly, the confidence number most users read off
+a prediction is not a usable filter for this protein class, and interface PAE or pDockQ2
+should be preferred. A high AUC would have meant the opposite, and would have made the
+tools considerably safer to use unsupervised here.
+
+\textbf{H5 and the A-novel subset.} If accuracy is markedly lower on A-novel than on
+A-homolog targets, even release-date-partitioned benchmarks overstate generalisation, and
+the A-novel figure is the one a user facing a genuinely uncharacterised complex should
+use. With roughly five targets per group we state the minimum detectable difference rather
+than claim equivalence.
+
+Independently of the prediction results, the composition finding stands on its own: half
+of a set that passes a release-date leakage filter had homologous complexes available
+during training. We recommend that any benchmark of PDB-trained models report this
+quantity, and we provide the scripts to compute it (Supplementary
+Fig.~\ref{fig:supp_homology}).
+
+
+\subsection{Limitations}
+\label{subsec:limitations}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Sample size.} Ten primary leakage-free targets is small. Confidence
+        intervals are correspondingly wide and are reported everywhere rather than
+        suppressed. This is a consequence of the question: there are not many
+        post-cutoff neuronal recognition complexes.
+  \item \textbf{Training overlap is controlled and measured, not eliminated.} The actual
+        training set is not public, so the PDB window is a proxy for it; and sequence
+        identity is a proxy for what a model can transfer---a structurally similar complex
+        below 30\% identity goes uncounted, so our novelty estimate is, if anything,
+        optimistic.
+  \item \textbf{Family coverage is uneven}, capped at two per family, and some axon
+        guidance families contribute no post-cutoff structure at all.
+  \item \textbf{Reference structures are imperfect.} Four reserve-tier targets fall
+        between 4.0 and 5.5\,\AA{} and are reported separately; unresolved regions are
+        quantified per target.
+  \item \textbf{Biological assembly 1 is not always the biological unit}, and we adopt it
+        uniformly rather than curating per target.
+  \item \textbf{Glycans are absent from the predictions} but present in several
+        references, including two where a glycan bridges the interface.
+  \item \textbf{AlphaFold~3 is not evaluated} (Sec.~\ref{subsec:protocol}). The study
+        was designed with three model arms and reports two, so every accuracy statement
+        here concerns AlphaFold-Multimer only and none of it generalises to AlphaFold~3.
+  \item \textbf{Stoichiometry.} The primary arm models the minimal heterotypic unit while
+        scoring against assembly~1; the supplementary full-stoichiometry arm is confounded
+        because all qualifying targets are Set~B.
+  \item \textbf{Templates are disabled} in the primary arms, which is not how many users
+        run these tools; arm~T measures the cost on 10 targets.
+  \item \textbf{The templates-on arm is small}, covering 10 of the 29 targets.
+  \item \textbf{Arrangement error is measured on rigid-body terms.} A chain that is itself
+        distorted contributes to both the fold and the arrangement term; the window sweep
+        only partly separates them.
+  \item \textbf{The novelty stratification is underpowered} at roughly five targets per
+        group.
+  \item \textbf{One model per target, not the usual five} (Sec.~\ref{subsec:protocol}),
+        a compute-driven deviation that lowers absolute DockQ and breaks comparability
+        with published best-of-five benchmarks, while leaving every paired contrast in
+        this study intact. With no cross-model ranking, the five-seed subset (arm~V)
+        is the sole estimate of sampling variability rather than a supplementary one.
+  \item \textbf{No experimental validation.} This is a computational benchmark against
+        existing structures.
+\end{enumerate}
+
+%% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We present what is, to our knowledge, the first leakage-controlled benchmark of
+AlphaFold-Multimer on neuronal extracellular recognition complexes: 29 targets selected
+from 1{,}073 screened candidates under criteria frozen before any prediction was run.
+
+Two methodological results precede the accuracy numbers. Measuring homology to each
+training window rather than relying on deposition date shows that 7 of 14 nominally
+leakage-free targets had a homologous complex available during training, so a
+release-date filter is a weaker control than it appears and accuracy should be reported
+both for the full set and for the genuinely novel subset. Separating fold accuracy from
+arrangement accuracy by direct, validated measurement removes the objection that the
+familiar ``interface right, molecule wrong'' observation is an artefact of comparing an
+interface-local score with a global one.
+
+On the accuracy itself, these predictions are accurate at the level of the fold and
+unreliable at the level of the assembly: the chains are right, the way they are put
+together often is not. For a biologist asking whether a predicted complex can be trusted
+as a model of a recognition event, that distinction matters more than any single accuracy
+number, because the interface is where the biology is.
+
+We found no evidence that the apparent advantage of a newer model version comes from
+having seen the answer, and we also could not rule it out: the effect we would be looking
+for is smaller than the scatter the same model produces when only its random seed
+changes.
+
+\section*{Data and Code Availability}
+
+All scripts, the frozen pre-registration with its dated deviations, the complete
+exclusion log for all 1{,}073 screened candidates, the benchmark set, the computed
+interface features, the training-window homology measurement and the arrangement-error
+measurement with its self-tests are released at \awaiting{data repository DOI}. Reference structures are from the RCSB PDB
+under their accession codes. Predictions are produced with ColabFold using the exact settings in
+Section~\ref{subsec:protocol}. The prepared AlphaFold Server inputs for the unrun
+AlphaFold~3 arm are released alongside them.
+
+\section*{Author Contributions}
+
+A.S.M.Y. carried out the work: conceptualisation, study design and
+pre-registration, dataset construction, the analysis code, execution of the
+prediction runs, interpretation, and writing of the manuscript. A.M. supervised
+the project throughout, including its design and the interpretation of its
+results, and reviewed the manuscript. Both authors read and approved the final
+manuscript and accept responsibility for it.
+
+%% CRediT. Bioinformatics requires contributor roles in the CRediT taxonomy, and
+%% the paragraph above is prose, which does not satisfy that. Every role below is
+%% mapped from a clause of that paragraph and nothing is added to it:
+%% conceptualisation -> Conceptualization; study design and pre-registration ->
+%% Methodology; the analysis code -> Software and Visualization (the figures are
+%% produced by that code); dataset construction -> Data curation; execution of the
+%% prediction runs -> Investigation; interpretation -> Formal analysis; writing ->
+%% Writing - original draft. For A.M.: supervised throughout -> Supervision,
+%% including its design -> Conceptualization, and the interpretation of its
+%% results -> Formal analysis, reviewed the manuscript -> Writing - review and
+%% editing. "Both authors read and approved" is not a CRediT role and stays prose.
+%% \medskip and a run-in heading on its own line. Set as one \noindent paragraph
+%% straight after the prose it followed on without a break -- "...responsibility
+%% for it. CRediT roles. Ahmed Saber..." read as one sentence -- and the long
+%% unbroken role list overflowed the column by a word. \raggedright stops the
+%% justification stretching a line of semicolon-separated items past the margin.
+\medskip
+
+\noindent\textbf{CRediT contributor roles}
+
+\smallskip
+\noindent
+\begin{raggedright}
+\textbf{Ahmed Saber Mohammed Yousef:} Conceptualization; Methodology; Software;
+Validation; Formal analysis; Investigation; Data curation; Visualization;
+Writing~-- original draft.\\[2pt]
+\textbf{Amena Mahmoud:} Conceptualization; Formal analysis; Supervision;
+Writing~-- review \& editing.
+\end{raggedright}
+
+\section*{Funding}
+
+%% Only the authors know this. A funding statement is required by the journal and
+%% the usual wording for unfunded work -- "this research received no specific
+%% grant from any funding agency" -- is a factual claim about grants that may or
+%% may not be true here, so it is not written on their behalf. Replace this marker
+%% with the grant numbers, or with that sentence if the work was unfunded.
+\awaiting{funding statement}
+
+\section*{Use of AI Assistance}
+
+An AI coding assistant (Anthropic Claude) was used to help write and review the
+analysis scripts, to draft and revise manuscript text, and to help operate the
+free-tier compute platforms on which the predictions were run. It did not design the
+study, choose the hypotheses, select the benchmark targets, or decide what to
+conclude. Every number reported here is produced by the released scripts from the
+released data, and every citation was verified against Crossref or PubMed; neither
+was taken from the assistant's output.
+
+The assistant was also used for two corrective tasks that bear on what this paper
+claims, and they are disclosed here rather than left implicit. It checked every
+reported statistic in Section~\ref{sec:results} against the generated statistical
+report and corrected ten values that had been transcribed from a superseded run of
+the analysis, and it removed claims to an AlphaFold~3 benchmark from the title,
+abstract, keywords, contributions and conclusion after identifying that the arm had
+never been run (Section~\ref{subsec:protocol}). Neither correction changed a point
+estimate or a conclusion. The authors take full responsibility for the content,
+including any errors.
+
+\section*{Conflict of Interest}
+
+The authors declare no competing financial interests or personal relationships that
+could have appeared to influence the work reported in this paper.
+
+%% ============================================================================
+%% ORDER MATTERS HERE. These entries are alphabetical by first-author surname,
+%% which is what an author-year reference list is for: the citation in the text
+%% gives a name, and the reader looks the name up. They were previously in order
+%% of first citation -- correct for a numbered style, unusable for this one.
+%% A new reference goes in its alphabetical place, not at the end. Accents sort
+%% as their base letter (S\"{u}dhof after Steinegger, not before).
+\begin{thebibliography}{99}
+
+\bibitem[Abramson et al.(2024)]{abramson2024}
+J.~Abramson, J.~Adler, J.~Dunger, \emph{et al.}, ``Accurate structure prediction of
+biomolecular interactions with AlphaFold 3,'' \emph{Nature}, vol.~630, pp.~493--500, 2024,
+doi: 10.1038/s41586-024-07487-w.
+
+\bibitem[Banhos Danneskiold-Sams\o{}e et al.(2024)]{danneskiold2024}
+N.~Banhos Danneskiold-Sams\o{}e, D.~Kavi, K.~M.~Jude, \emph{et al.}, ``AlphaFold2 enables
+accurate deorphanization of ligands to single-pass receptors,'' \emph{Cell Systems},
+vol.~15, pp.~1046--1060.e3, 2024, doi: 10.1016/j.cels.2024.10.004.
+
+\bibitem[Basu and Wallner(2016)]{basu2016}
+S.~Basu and B.~Wallner, ``DockQ: a quality measure for protein--protein docking models,''
+\emph{PLoS ONE}, vol.~11, no.~8, p.~e0161879, 2016,
+doi: 10.1371/journal.pone.0161879.
+
+\bibitem[DeepMind(v2.3.0)]{deepmind_v23}
+DeepMind, ``AlphaFold v2.3.0 technical note,'' software release note. [Online].
+Available: \url{https://github.com/google-deepmind/alphafold/blob/main/docs/technical_note_v2.3.0.md}
+(accessed 27 Dec. 2026).
+
+\bibitem[Evans et al.(2021)]{evans2021}
+R.~Evans, M.~O'Neill, A.~Pritzel, \emph{et al.}, ``Protein complex prediction with
+AlphaFold-Multimer,'' \emph{bioRxiv} 2021.10.04.463034, 2021,
+doi: 10.1101/2021.10.04.463034. (Preprint; not peer reviewed.)
+
+\bibitem[Herrera et al.(2024)]{herrera2024}
+E.~Herrera, A.~Ch\'{e}dotal, and C.~Mason, ``Development of the binocular circuit,''
+\emph{Annual Review of Neuroscience}, vol.~47, pp.~303--322, 2024,
+doi: 10.1146/annurev-neuro-111020-093230.
+
+\bibitem[Johansson-\AA{}khe and Wallner(2022)]{johansson2022}
+I.~Johansson-\AA{}khe and B.~Wallner, ``Improving peptide--protein docking with
+AlphaFold-Multimer using forced sampling,'' \emph{Frontiers in Bioinformatics}, vol.~2,
+p.~959160, 2022, doi: 10.3389/fbinf.2022.959160.
+
+\bibitem[Jumper et al.(2021)]{jumper2021}
+J.~Jumper, R.~Evans, A.~Pritzel, \emph{et al.}, ``Highly accurate protein structure
+prediction with AlphaFold,'' \emph{Nature}, vol.~596, pp.~583--589, 2021,
+doi: 10.1038/s41586-021-03819-2.
+
+\bibitem[Liu et al.(2023)]{liu2023}
+J.~Liu, Z.~Guo, T.~Wu, \emph{et al.}, ``Enhancing AlphaFold-Multimer-based protein complex
+structure prediction with MULTICOM in CASP15,'' \emph{Communications Biology}, vol.~6,
+p.~1140, 2023, doi: 10.1038/s42003-023-05525-3.
+
+\bibitem[Mirdita et al.(2022)]{mirdita2022}
+M.~Mirdita, K.~Sch\"{u}tze, Y.~Moriwaki, L.~Heo, S.~Ovchinnikov, and M.~Steinegger,
+``ColabFold: making protein folding accessible to all,'' \emph{Nature Methods}, vol.~19,
+pp.~679--682, 2022, doi: 10.1038/s41592-022-01488-1.
+
+\bibitem[Peng et al.(2025)]{peng2025}
+C.~Peng, W.~Ni, Q.~Liu, G.~Hu, and W.~Zheng, ``A comprehensive benchmarking of the
+AlphaFold3 for predicting biomacromolecules and their interactions,'' \emph{Briefings in
+Bioinformatics}, vol.~26, p.~bbaf616, 2025, doi: 10.1093/bib/bbaf616.
+
+\bibitem[Qin et al.(2020)]{qin2020}
+L.~Qin, S.~Guo, Y.~Han, X.~Wang, and B.~Zhang, ``Functional mosaic organization of
+neuroligins in neuronal circuits,'' \emph{Cellular and Molecular Life Sciences}, vol.~77,
+pp.~3117--3127, 2020, doi: 10.1007/s00018-020-03478-y.
+
+\bibitem[Rhoades et al.(2022)]{rhoades2022}
+R.~Rhoades, B.~Henry, D.~Prichett, Y.~Fang, and S.~Teng, ``Computational saturation
+mutagenesis to investigate the effects of neurexin-1 mutations on AlphaFold structure,''
+\emph{Genes}, vol.~13, p.~789, 2022, doi: 10.3390/genes13050789.
+
+\bibitem[Rudenko(2017)]{rudenko2017}
+G.~Rudenko, ``Dynamic control of synaptic adhesion and organizing molecules in synaptic
+plasticity,'' \emph{Neural Plasticity}, vol.~2017, p.~6526151, 2017,
+doi: 10.1155/2017/6526151.
+
+\bibitem[Steinegger and S\"{o}ding(2017)]{steinegger2017}
+M.~Steinegger and J.~S\"{o}ding, ``MMseqs2 enables sensitive protein sequence searching
+for the analysis of massive data sets,'' \emph{Nature Biotechnology}, vol.~35,
+pp.~1026--1028, 2017, doi: 10.1038/nbt.3988.
+
+\bibitem[S\"{u}dhof(2018)]{sudhof2018}
+T.~C.~S\"{u}dhof, ``Towards an understanding of synapse formation,'' \emph{Neuron},
+vol.~100, pp.~276--293, 2018, doi: 10.1016/j.neuron.2018.09.040.
+
+\bibitem[Urvas et al.(2024)]{urvas2024}
+L.~Urvas, L.~Chiesa, G.~Bret, C.~Jacquemard, and E.~Kellenberger, ``Benchmarking
+AlphaFold-generated structures of chemokine--chemokine receptor complexes,''
+\emph{Journal of Chemical Information and Modeling}, vol.~64, pp.~4587--4600, 2024,
+doi: 10.1021/acs.jcim.3c01835.
+
+\bibitem[Yin and Pierce(2024)]{yin2024}
+R.~Yin and B.~G.~Pierce, ``Evaluation of AlphaFold antibody--antigen modeling with
+implications for improving predictive accuracy,'' \emph{Protein Science}, vol.~33,
+p.~e4865, 2024, doi: 10.1002/pro.4865.
+
+\bibitem[Yin et al.(2022)]{yin2022}
+R.~Yin, B.~Y.~Feng, A.~Varshney, and B.~G.~Pierce, ``Benchmarking AlphaFold for protein
+complex modeling reveals accuracy determinants,'' \emph{Protein Science}, vol.~31,
+p.~e4379, 2022, doi: 10.1002/pro.4379.
+
+\bibitem[Zang et al.(2021)]{zang2021}
+Y.~Zang, K.~Chaudhari, and G.~J.~Bashaw, ``New insights into the molecular mechanisms of
+axon guidance receptor regulation and signaling,'' \emph{Current Topics in Developmental
+Biology}, vol.~142, pp.~147--196, 2021, doi: 10.1016/bs.ctdb.2020.11.008.
+
+\bibitem[Zhu et al.(2023)]{zhu2023}
+W.~Zhu, A.~Shenoy, P.~Kundrotas, and A.~Elofsson, ``Evaluation of AlphaFold-Multimer
+prediction on multi-chain protein complexes,'' \emph{Bioinformatics}, vol.~39,
+p.~btad424, 2023, doi: 10.1093/bioinformatics/btad424.
+
+\end{thebibliography}
+
+
+\end{document}

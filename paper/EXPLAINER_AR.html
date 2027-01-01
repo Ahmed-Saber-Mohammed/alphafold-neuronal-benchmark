@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شرح مبسط للمشروع</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 12mm 13mm; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Geeza Pro", "Al Bayan", "Baghdad", serif;
+    font-size: 11.4pt;
+    line-height: 1.54;
+    color: #1b1b1b;
+    margin: 0;
+    text-align: right;
+  }
+  .en { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        direction: ltr; unicode-bidi: isolate; font-size: 0.93em; font-weight: 600;
+        color: #0b3d62; white-space: nowrap; }
+  .num { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+         direction: ltr; unicode-bidi: isolate; font-size: 0.95em; }
+  h1 { font-size: 17.5pt; line-height: 1.45; margin: 0 0 3px 0; color: #0b3d62; }
+  .sub { font-size: 10pt; color: #555; margin: 0 0 3px 0; line-height: 1.5; }
+  .rule { height: 2.5px; background: #0b3d62; margin: 9px 0 12px 0; }
+  h2 { font-size: 13.4pt; color: #0b3d62; margin: 16px 0 6px 0;
+       border-bottom: 1px solid #c9d6e0; padding-bottom: 4px; line-height: 1.45; }
+  h3 { font-size: 11.9pt; color: #23527c; margin: 12px 0 4px 0; line-height: 1.45; }
+  p { margin: 0 0 7px 0; }
+  ul, ol { margin: 0 0 8px 0; padding-right: 20px; padding-left: 0; }
+  li { margin-bottom: 3.5px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 10px 0;
+          font-size: 10.1pt; }
+  th, td { border: 1px solid #b9c7d2; padding: 4px 7px; text-align: right;
+           vertical-align: middle; line-height: 1.5; }
+  th { background: #e8eef4; color: #0b3d62; font-weight: bold; }
+  tr:nth-child(even) td { background: #f7f9fb; }
+  .box { background: #f2f7fa; border-right: 5px solid #0b3d62;
+         padding: 8px 11px; margin: 9px 0; }
+  .warn { background: #fdf4f2; border-right: 5px solid #b03a2e; }
+  .box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+  .gloss { color: #444; font-size: 0.95em; }
+  .pagebreak { page-break-before: always; }
+  .foot { margin-top: 14px; padding-top: 7px; border-top: 1px solid #c9d6e0;
+          font-size: 9.4pt; color: #555; }
+  .avoid { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>شرح مبسّط للمشروع: هل يُمكن الوثوق بـ <span class="en">AlphaFold</span> في التنبّؤ ببنية المعقّدات البروتينية العصبية؟</h1>
+<p class="sub">شرح من الصفر لقارئ لا يملك خلفية في المعلوماتية الحيوية البنيوية — الفكرة، ولماذا تهمّ، وكيف بُني الكود، وما الذي أُنجز حتى الآن.</p>
+<p class="sub">المشروع: معيار قياس محكوم ضد تسرّب البيانات لـ <span class="en">AlphaFold-Multimer</span> على معقّدات التعرّف خارج الخلية في الجهاز العصبي.</p>
+<div class="rule"></div>
+
+<h2>١. الفكرة الكبرى — <span class="en">The Big Idea</span></h2>
+
+<h3>١-١ ما هو البروتين أصلًا؟</h3>
+<p>البروتين سلسلة طويلة من حبّات صغيرة تُسمّى الأحماض الأمينية، مرتّبة في ترتيب محدّد. تخيّل عقدًا من الخرز، كل خرزة من عشرين لونًا ممكنًا. لكن هذا العقد لا يبقى مفرودًا: فهو يلتوي وينطوي على نفسه تلقائيًا حتى يأخذ شكلًا ثلاثي الأبعاد ثابتًا. وهذا الشكل هو كل شيء — فوظيفة البروتين تأتي من شكله، تمامًا كما أنّ وظيفة المفتاح تأتي من شكل أسنانه لا من المعدن الذي صُنع منه.</p>
+<p>والمشكلة أنّ قراءة الترتيب (العقد مفرودًا) سهلة ورخيصة، بينما معرفة الشكل المطوي صعبة جدًا: تتطلّب تجارب مخبرية قد تستغرق شهورًا أو سنوات، بتقنيات مثل حيود الأشعة السينية <span class="en">(X-RAY DIFFRACTION)</span> أو المجهر الإلكتروني المبرّد <span class="en">(ELECTRON MICROSCOPY)</span>.</p>
+
+<h3>١-٢ ما هو <span class="en">AlphaFold</span>؟</h3>
+<p><span class="en">AlphaFold</span> <span class="gloss">(نموذج ذكاء اصطناعي يتنبّأ بالشكل ثلاثي الأبعاد للبروتين انطلاقًا من ترتيب أحماضه الأمينية)</span> برنامج طوّرته شركة <span class="en">DeepMind</span>. تُعطيه السلسلة النصية، فيُعيد إحداثيات ثلاثية الأبعاد لكل ذرّة. ما كان يحتاج سنوات من العمل المخبري صار يحتاج دقائق على بطاقة رسوميات.</p>
+<p>وهذا الإنجاز حقيقي ولا جدال فيه — لكنه قيس أساسًا على بروتينات <em>مفردة</em>.</p>
+
+<h3>١-٣ ما هو المعقّد البروتيني <span class="en">(protein complex)</span>؟</h3>
+<p>البروتينات نادرًا ما تعمل وحدها. غالبًا يلتصق بروتينان أو أكثر ببعضهما ليشكّلا وحدة عاملة واحدة، وهذا ما نسمّيه <strong>معقّدًا</strong>. فكّر في المفتاح والقفل: لكلٍّ منهما شكله الخاص، لكن المهمّ حقًا هو <em>كيف يدخل أحدهما في الآخر</em>. والمنطقة التي يتلامس فيها البروتينان تُسمّى <strong>السطح البيني</strong> <span class="en">(interface)</span>.</p>
+<p>والتنبّؤ بالمعقّد أصعب كثيرًا من التنبّؤ ببروتين مفرد، لأنّ عليك أن تصيب شيئين معًا:</p>
+<ol>
+  <li><strong>الطيّة</strong> <span class="en">(fold)</span> — شكل كل بروتين على حدة.</li>
+  <li><strong>الترتيب المكاني</strong> <span class="en">(arrangement)</span> — أين يقع كل بروتين بالنسبة للآخر، وبأي زاوية.</li>
+</ol>
+<p>ويمكن أن تصيب الأولى وتخطئ الثانية تمامًا: قطعتان من أحجية مرسومتان رسمًا صحيحًا لكن موضوعتان في مكانين خاطئين على الطاولة.</p>
+
+<h3>١-٤ لماذا هذه المعقّدات بالذات؟</h3>
+<p>يركّز المشروع على فئة محدّدة: معقّدات التعرّف خارج الخلية في الجهاز العصبي — أي البروتينات التي تجلس على السطح الخارجي للخلايا العصبية وتتصافح مع بعضها لتوجيه نموّ الأعصاب وبناء المشابك العصبية. هذه هي الآلية التي "تُسلك" بها أسلاك الدماغ.</p>
+<p>واختيرت لسببين:</p>
+<ul>
+  <li>بنيتها صعبة التحديد تجريبيًا، فهي بالضبط الحالة التي يأمل الناس أن يحلّها التنبّؤ الحاسوبي.</li>
+  <li>لا يوجد معيار قياس منشور يغطّيها: فالمعايير الموجودة الخاصة بعائلات بعينها مناعية، أو للكيموكينات، أو لمستقبلات <span class="en">GPCR</span>.</li>
+</ul>
+
+<div class="box">
+<p><strong>السؤال الذي يطرحه المشروع:</strong> ما مدى دقّة <span class="en">AlphaFold-Multimer</span> على هذه الفئة من المعقّدات — وهل تعرف هذه النماذج متى تكون مخطئة؟</p>
+</div>
+
+<h3>١-٥ ما هو معيار القياس <span class="en">(benchmark)</span>؟</h3>
+<p><span class="en">benchmark</span> <span class="gloss">(مجموعة اختبار ثابتة وقواعد تقييم محدّدة مسبقًا تُقاس عليها الأدوات)</span> هو ببساطة امتحان موحّد. تجمع مجموعة من الحالات التي تعرف إجاباتها الصحيحة سلفًا من التجارب المخبرية، ثم تسأل البرنامج عنها، ثم تقارن إجابته بالإجابة الصحيحة وفق مسطرة متّفق عليها. والإجابة الصحيحة هنا اسمها <strong>البنية المرجعية</strong>، وتأتي من قاعدة بيانات عالمية اسمها <span class="en">PDB</span> <span class="gloss">(بنك بيانات البروتين، الأرشيف العام لكل البنى المحدّدة تجريبيًا)</span>.</p>
+
+<h3>١-٦ كيف نقيس "كم كانت الإجابة صحيحة"؟</h3>
+<p>لا نكتفي بـ"صحيح/خطأ"، بل نستخدم عدّة مساطر، لكلٍّ منها زاوية نظر مختلفة:</p>
+<table class="avoid">
+  <tr><th>المقياس</th><th>ماذا يقيس بالضبط</th></tr>
+  <tr><td><span class="en">DockQ</span></td><td>جودة <em>السطح البيني</em> تحديدًا: هل تلامس البروتينان في المكان الصحيح وبالطريقة الصحيحة؟ قيمته بين 0 و1. وهو المقياس الأساسي في المشروع.</td></tr>
+  <tr><td><span class="en">RMSD</span></td><td>متوسط المسافة بالأنغستروم بين ذرّات النموذج وذرّات البنية المرجعية بعد محاذاتهما. كلما صغر كان أفضل. مقياس عالمي للبنية كلها.</td></tr>
+  <tr><td><span class="en">TM-score</span></td><td>تشابه الشكل العام بين النموذج والمرجع، بين 0 و1، وأقل حساسية من <span class="en">RMSD</span> للانحرافات الموضعية.</td></tr>
+  <tr><td><span class="en">ipTM</span> و<span class="en">pTM</span></td><td>ليسا مقياسي دقّة، بل <em>ثقة النموذج بنفسه</em>: تقدير داخلي يخرجه البرنامج لجودة السطح البيني (<span class="en">ipTM</span>) والبنية كلها (<span class="en">pTM</span>).</td></tr>
+  <tr><td><span class="en">pLDDT</span></td><td>ثقة النموذج بنفسه على مستوى كل حمض أميني على حدة.</td></tr>
+  <tr><td><span class="en">PAE</span></td><td>الخطأ المتوقّع في الموضع النسبي بين كل زوج من الأحماض الأمينية — أي تقدير النموذج لشكّه في <em>الترتيب المكاني</em>.</td></tr>
+</table>
+<p>وقيمة <span class="en">DockQ</span> تُترجَم إلى فئات متّفق عليها دوليًا (معايير <span class="en">CAPRI</span>)، وقد ثُبّتت في المشروع قبل أي تنبّؤ:</p>
+<table class="avoid">
+  <tr><th>الفئة</th><th>قيمة <span class="en">DockQ</span></th></tr>
+  <tr><td>خاطئ <span class="en">(incorrect)</span></td><td><span class="num">&lt; 0.23</span></td></tr>
+  <tr><td>مقبول <span class="en">(acceptable)</span></td><td><span class="num">0.23 – 0.49</span></td></tr>
+  <tr><td>متوسّط <span class="en">(medium)</span></td><td><span class="num">0.49 – 0.80</span></td></tr>
+  <tr><td>عالٍ <span class="en">(high)</span></td><td><span class="num">&ge; 0.80</span></td></tr>
+</table>
+<p>و"النجاح" في هذا المشروع معرَّف سلفًا بأنّه <span class="en">DockQ</span> ≥ <span class="num">0.23</span> على النموذج الأول في الترتيب، لا على أفضل نموذج من خمسة.</p>
+
+<h2>٢. قلب المشروع: تسرّب البيانات — <span class="en">Data Leakage</span></h2>
+
+<h3>٢-١ المشكلة بلغة الامتحانات</h3>
+<p>تخيّل أنّك تدرّس طالبًا ثم تمتحنه في أسئلة <em>كان قد رآها بإجاباتها</em> أثناء المذاكرة. سيحصل على درجة ممتازة، لكنها لا تخبرك بشيء عن قدرته على حلّ سؤال جديد. هذا بالضبط هو <span class="en">data leakage</span> <span class="gloss">(تسرّب البيانات: أن تكون إجابة سؤال الاختبار موجودة أصلًا ضمن ما تدرّب عليه النموذج)</span>.</p>
+<p>و<span class="en">AlphaFold</span> تدرّب على بنى حقيقية من <span class="en">PDB</span>. فإذا اختبرناه على بنية كانت موجودة في <span class="en">PDB</span> وقت تدريبه، فنحن نمتحنه في سؤال يعرف إجابته.</p>
+
+<h3>٢-٢ الحلّ: تاريخ قطع التدريب</h3>
+<p>لكل نسخة من النموذج تاريخ معلن اسمه <span class="en">training cutoff</span> <span class="gloss">(تاريخ قطع التدريب: آخر تاريخ نُشرت فيه بنية ورآها النموذج)</span>. وأي بنية نُشرت في <span class="en">PDB</span> <em>بعد</em> هذا التاريخ يستحيل أن يكون النموذج قد حفظها.</p>
+<table class="avoid">
+  <tr><th>النموذج</th><th>طريقة الوصول</th><th><span class="en">training cutoff</span></th></tr>
+  <tr><td><span class="en">AlphaFold-Multimer v2.2</span></td><td><span class="en">ColabFold</span></td><td><span class="num">2018-04-30</span></td></tr>
+  <tr><td><span class="en">AlphaFold-Multimer v2.3</span></td><td><span class="en">ColabFold</span></td><td><span class="num">2021-09-30</span></td></tr>
+  <tr><td><span class="en">AlphaFold 3</span></td><td><span class="en">AlphaFold Server</span></td><td><span class="num">2021-09-30</span></td></tr>
+</table>
+<p>و<span class="en">ColabFold</span> <span class="gloss">(نسخة مجانية مبسّطة من AlphaFold تعمل على سحابة Google Colab)</span> هي الأداة التي تُشغَّل بها نسخ <span class="en">AlphaFold-Multimer</span> في هذا المشروع.</p>
+<p>ووجود نسختين بتاريخَي قطع مختلفين ليس مجرّد تفصيل: إنه <strong>تجربة طبيعية</strong>. فالبنية المنشورة بين <span class="num">2018-05-01</span> و<span class="num">2021-09-30</span> رآها <span class="en">v2.3</span> ولم يرَها <span class="en">v2.2</span>، بينما النسختان متطابقتان في المعمارية. فالفرق بينهما على تلك البنى يقيس الحفظ مباشرة.</p>
+
+<h3>٢-٣ الفخّ الثاني: القوالب</h3>
+<div class="box warn">
+<p><strong>لماذا أُطفئت القوالب <span class="en">(templates off)</span> في كل الأذرع الأساسية؟</strong> البحث عن قالب يسأل قاعدة <span class="en">PDB</span> <em>كما هي اليوم</em>، لا كما كانت وقت التدريب. فلو تُرك مفعّلًا، لأمكن لهدف نُشر عام ٢٠٢٥ أن يتسلّم إجابته من القالب رغم أنّ أوزان النموذج لم ترَها قط. ومع تفعيل القوالب يسقط ضبط التسرّب من أساسه. ولهذا أُضيف ذراع منفصل اسمه <strong>ذراع <span class="en">T</span></strong> يفعّل القوالب عمدًا، لقياس حجم هذا الأثر بدل الاكتفاء بالتأكيد النظري.</p>
+</div>
+
+<h3>٢-٤ الفخّ الثالث، وهو الأهمّ منهجيًا</h3>
+<p>تاريخ النشر يثبت شيئًا واحدًا فقط: أنّ <em>هذه البنية بعينها</em> لم تكن في التدريب. لكنه لا يثبت أنّ <em>هذا النوع من المعقّدات</em> لم يكن فيه. فقد يكون في <span class="en">PDB</span> قبل تاريخ القطع معقّد لبروتينَين شبيهَين جدًا — فيكون النموذج قد تعلّم النمط فعليًا. وهذا ما قاسه المشروع مباشرة، وهو النتيجة المنهجية الأولى (القسم ٤).</p>
+
+<h2>٣. مجموعة البيانات — <span class="en">The Dataset</span></h2>
+
+<h3>٣-١ كيف اختيرت ٢٩ من بين ١٠٧٣؟</h3>
+<p>لم تُختر المعقّدات يدويًا — وهذا مقصود، لأنّ الاختيار اليدوي يسمح بانحياز لا واعٍ نحو الحالات السهلة. وبدلًا من ذلك:</p>
+<ol>
+  <li><strong>الاستعلام الآلي</strong>: سُئلت واجهات <span class="en">RCSB PDB</span> البرمجية عن كل البنى المحدّدة تجريبيًا لمعقّدات التعرّف العصبي خارج الخلية. النتيجة: <strong><span class="num">1,073</span> مرشّحًا</strong> خضعوا للفحص.</li>
+  <li><strong>معايير ثابتة مسبقًا</strong>: طُبّقت معايير إدراج <span class="en">I1–I8</span> واستبعاد <span class="en">E1–E4</span> مكتوبة داخل الكود نفسه، لا في رأس الباحث.</li>
+  <li><strong>سجلّ كامل</strong>: كل مرشّح استُبعد مسجّل مع سبب استبعاده في ملف <span class="en">dataset_exclusion_log.csv</span>، فالقرار قابل للمراجعة بالكامل.</li>
+  <li><strong>التجميد</strong>: بقي <strong><span class="num">29</span> معقّدًا</strong>، تغطّي <strong><span class="num">11</span> عائلة</strong> من المستقبلات، وجُمّدت المجموعة نهائيًا قبل أي تنبّؤ.</li>
+</ol>
+
+<h3>٣-٢ ما معنى <span class="en">Set A</span> و<span class="en">Set B</span>؟</h3>
+<p>قُسمت الـ<span class="num">29</span> بحسب تاريخ النشر مقابل تاريخ القطع <span class="num">2021-09-30</span>:</p>
+<table class="avoid">
+  <tr><th>المجموعة</th><th>التعريف</th><th>العدد</th><th>الدور في الدراسة</th></tr>
+  <tr>
+    <td><span class="en">Set A</span><br><span class="gloss">خالية من التسرّب</span></td>
+    <td>نُشرت بعد <span class="num">2021-09-30</span></td>
+    <td><span class="num">14</span></td>
+    <td>الاختبار النزيه. منها <strong><span class="num">10</span></strong> في الطبقة الأساسية بدقّة ≤ <span class="num">4.0</span> أنغستروم، و<strong><span class="num">4</span></strong> في طبقة ثانوية منخفضة الدقّة (<span class="num">4.0–5.5</span>) تُذكر منفصلة ولا تُخلط أبدًا بالأولى.</td>
+  </tr>
+  <tr>
+    <td><span class="en">Set B</span><br><span class="gloss">ضابط التداخل التدريبي</span></td>
+    <td>نُشرت قبل <span class="num">2021-09-30</span></td>
+    <td><span class="num">15</span></td>
+    <td>مجموعة الضبط. النموذج رآها، فدرجتها عليها تمثّل سقف الأداء "مع الغشّ" — ومقارنتها بـ<span class="en">Set A</span> هي ما يكشف حجم الحفظ.</td>
+  </tr>
+</table>
+<p>والطبقة الأساسية في <span class="en">Set A</span> هي: <span class="en">7MRK</span>، <span class="en">8EGW</span>، <span class="en">8E51</span>، <span class="en">7MRS</span>، <span class="en">9N4T</span>، <span class="en">8G81</span>، <span class="en">10RJ</span>، <span class="en">7MRN</span>، <span class="en">9AZ3</span>، <span class="en">7ZA3</span>. والطبقة الثانوية: <span class="en">7ZA1</span>، <span class="en">7Y4Q</span>، <span class="en">7OL4</span>، <span class="en">9OUA</span>.</p>
+
+<h3>٣-٣ قرارات تصميمية تستحقّ الذكر</h3>
+<ul>
+  <li><strong>التركيب النسبي <span class="en">1:1</span></strong>: الذراع الأساسي ينمذج نسخة واحدة من كل بروتين مختلف — أي الوحدة الأصغر التي تحوي السطح البيني المطلوب. والسبب أنّ سؤال البحث عن السطح البيني بين المستقبل وربيطته، كما أنّ هذا يُبقي كل هدف في متناول حوسبة مجانية فلا يُسقَط هدف لأسباب عتادية، وإسقاطه كان سيصبح انحيازًا في الاختيار.</li>
+  <li>ولأنّ <strong><span class="num">10</span> من <span class="num">29</span></strong> هدفًا لها تجميعة حيوية أكبر من ذلك، فإنّ استرجاع التركيب النسبي <em>لا يُختبَر</em> في الذراع الأساسي، ويُذكر كملاحظة منفصلة بدل دمجه في <span class="en">DockQ</span>.</li>
+  <li><strong>السلسلة المودَعة لا الكاملة</strong>: تُنمذَج السلسلة كما أُودعت في <span class="en">PDB</span>، لأنّ البنية المرجعية لا تحوي سواها — وهذا مذكور صراحة كمحدودية.</li>
+  <li><strong>ترتيب السلاسل</strong> مثبّت بترتيب تصاعدي واحد لكل الأدوات، كي لا تحصل أداة على ترتيب إدخال مختلف عن غيرها.</li>
+</ul>
+
+<h2>٤. نتيجتان منهجيتان لا تحتاجان أي تنبّؤ</h2>
+<p>هاتان النتيجتان مهمّتان لأنهما <em>مُنجَزتان بالفعل</em>: فهما تعتمدان على قاعدة <span class="en">PDB</span> ومجموعة البيانات المجمّدة فقط، لا على تشغيل أي نموذج. وهما تمثّلان الإسهام المنهجي للورقة.</p>
+
+<h3>٤-١ قياس التماثل: تاريخ النشر يبالغ في تقدير الجِدّة</h3>
+<p><strong>الفكرة:</strong> بدل الاكتفاء بالقول "هذه البنية نُشرت بعد تاريخ القطع فهي جديدة"، سأل المشروع سؤالًا أدقّ: <em>هل كان في <span class="en">PDB</span>، كما كانت وقت التدريب، معقّد واحد يحوي أشباهًا لكل أطراف هذا المعقّد؟</em></p>
+<p><strong>كيف قيس:</strong></p>
+<ul>
+  <li>جُلبت تواريخ النشر لـ<strong><span class="num">182,454</span></strong> مدخلًا في <span class="en">PDB</span> نُشرت حتى <span class="num">2021-09-30</span>.</li>
+  <li>بُنيت قاعدة تسلسلات مفلترة بالتاريخ لكل نافذة تدريب، بعد إزالة التكرار: نافذة ما قبل <span class="num">2018</span> احتوت <span class="num">91,178</span> تسلسلًا فريدًا من أصل <span class="num">396,857</span> سلسلة؛ ونافذة ما قبل <span class="num">2021</span> احتوت <span class="num">120,950</span> تسلسلًا فريدًا من أصل <span class="num">592,073</span> سلسلة.</li>
+  <li>بُحث عن كل سلسلة من سلاسل المعيار داخل كل نافذة باستخدام <span class="en">MMseqs2</span> بحساسية <span class="num">-s 7.5</span> وعتبة <span class="num">E &le; 1e-3</span>.</li>
+  <li>وعُدّ المعقّد "متماثلًا موجودًا" إذا احتوى <strong>مدخل واحد</strong> في النافذة أشباهًا لـ<strong>كل</strong> الأطراف، بتطابق ≥ <span class="num">30%</span> وتغطية ≥ <span class="num">50%</span>.</li>
+  <li>واستُبعد مدخل الهدف نفسه دائمًا من أدلّته، كي لا يُثبت الهدف تماثله مع ذاته.</li>
+</ul>
+<div class="box">
+<p><strong>النتيجة (معطى، لا تنبّؤ):</strong> في نافذة ما قبل <span class="num">2021</span>، كان <strong><span class="num">7</span> من <span class="num">14</span></strong> هدفًا في <span class="en">Set A</span> — أي نصف المجموعة "الخالية من التسرّب" — يملك فعلًا معقّدًا متماثلًا داخل النافذة؛ وكذلك <strong><span class="num">15</span> من <span class="num">15</span></strong> في <span class="en">Set B</span>.</p>
+<p><strong>ماذا يعني ذلك:</strong> التقسيم بتاريخ النشر وحده <em>يبالغ في تقدير الجِدّة</em>. ولذلك قُسمت <span class="en">Set A</span> إلى طبقتين: <span class="en">A-novel</span> (لا متماثل في النافذة) و<span class="en">A-homolog</span> (يوجد متماثل)، وستُذكر الدقّة للمجموعة كاملة <em>و</em> للطبقة الأصعب معًا، دون انتقاء أيّهما يبدو أفضل.</p>
+</div>
+
+<h3>٤-٢ قياس الترتيب المكاني: الطيّات صحيحة والمواضع خاطئة</h3>
+<p><strong>المشكلة التي يحلّها:</strong> الفرضية الأساسية <span class="en">(H1)</span> تقول إنّ النموذج يصيب السطح البيني لكنه يخطئ في الترتيب المكاني بين النطاقات. وفي الصياغة الأولى كانت تُختبر بمقارنة <span class="en">DockQ</span> بـ<span class="en">TM-score</span>. لكن <span class="en">DockQ</span> موضعيّ حول السطح البيني <em>بحكم تعريفه</em>، فتفوّقه على مقياس عالمي قد يكون خاصيّة في المسطرتين لا ملاحظة عن النموذج — وهي ثغرة يسهل على محكّم أن يردّ بها الورقة.</p>
+<p><strong>الحلّ:</strong> قياس مباشر يفصل الطيّة عن الموضع، بثلاث طبقات:</p>
+<ol>
+  <li><strong>دقّة الطيّة لكل سلسلة</strong>: تُطابَق كل سلسلة من النموذج على نظيرتها في المرجع <em>وحدها</em>، فنحصل على <span class="en">chain_rmsd</span> و<span class="en">chain_tm</span>. والقيم الجيدة تعني أنّ الطيّة صحيحة.</li>
+  <li><strong>خطأ الترتيب بين السلاسل</strong>: نطابق على السلسلة الأولى فقط، ونطبّق التحويل نفسه على النموذج كلّه، ثم نقيس الحركة الصلبة التي ما زالت لازمة لوضع السلسلة الثانية في مكانها — وتُذكر كزاوية دوران بالدرجات وإزاحة مركز بالأنغستروم. وهذا القياس <em>مستقلّ تمامًا</em> عن جودة طيّ أي من السلسلتين.</li>
+  <li><strong>الملاءمة متعدّدة المقاييس داخل السلسلة</strong>: تُلاءم كل سلسلة في نوافذ منزلقة بطول <span class="num">50</span> و<span class="num">100</span> و<span class="num">200</span> حمضًا أمينيًا. فإذا لاءمت النوافذ القصيرة جيدًا بينما فشلت السلسلة كاملة، فالبنية الموضعية صحيحة وترتيبها الداخلي خاطئ. وأطوال النوافذ <em>معلنة لا مضبوطة</em>، والمسح كله يُذكر.</li>
+</ol>
+<p><strong>التحقّق من صحّة القياس نفسه</strong> (اختبار ذاتي، وكلاهما نجح):</p>
+<ul>
+  <li>بتدوير إحدى سلسلتي <span class="en">7MRK</span> بزوايا <span class="num">0°</span> و<span class="num">5°</span> و<span class="num">15°</span> و<span class="num">45°</span> و<span class="num">90°</span>، استُرجعت كل زاوية بدقّة <strong><span class="num">0.00°</span></strong>، بينما بقي <span class="en">TM</span> لكل سلسلة عند <strong><span class="num">1.0000</span></strong> طوال الوقت. أي أنّ القياس يفصل الموضع عن الطيّة بحكم بنائه.</li>
+  <li>وبثني سلسلة <span class="en">9OUA</span> عند منتصفها بزوايا <span class="num">0°</span> و<span class="num">10°</span> و<span class="num">30°</span> و<span class="num">60°</span>، بقيت نوافذ الخمسين حمضًا عند <strong><span class="num">0.00</span> أنغستروم</strong> بينما ارتفع <span class="en">RMSD</span> للسلسلة كاملة إلى <strong><span class="num">10.91</span> أنغستروم</strong> عند <span class="num">60°</span>.</li>
+</ul>
+<p>وقد سُجّل أيضًا ما جُرّب ورُفض: كُتب محلّل نطاقات طيفي تكراري لقياس الترتيب داخل السلاسل مباشرة، لكنه تصرّف بلا اتساق على هذا المعيار — ترك ذيل <span class="en">8G81</span> دون تقسيم بينما قسّم <span class="en">7Y4Q</span> تقسيمًا غير متماثل — وكان المِقبض الوحيد لتحسينه عتبةً قابلة للضبط، ما كان سيجعل الكمّية المُبلّغ عنها دالّة في معامل مضبوط يدويًا. فأُبقي في الكود دون أن يُستخدم في أي رقم، وحلّ محلّه تحليل النوافذ الخالي من المعاملات. وسُجّل الأمر بدل حذفه كي يبقى القرار قابلًا للتدقيق.</p>
+
+<h2>٥. سير عمل الكود — <span class="en">The Code Workflow</span></h2>
+<p>كل السكربتات في مجلد <span class="en">scripts/</span> ومرقّمة بترتيب التشغيل. والقاعدة الحاكمة: كل رقم في الورقة يجب أن يخرج من ملف أنتجه سكربت، ولا يُكتب رقم بيد.</p>
+<table>
+  <tr><th>السكربت</th><th>ماذا يفعل</th></tr>
+  <tr><td><span class="en">01</span> + <span class="en">01b</span></td><td>يستعلم واجهات <span class="en">RCSB PDB</span> البرمجية عن كل المرشّحين — فينتج <span class="num">1,073</span> مرشّحًا.</td></tr>
+  <tr><td><span class="en">02</span></td><td>يطبّق معايير الإدراج <span class="en">I1–I8</span> والاستبعاد <span class="en">E1–E4</span>، ويكتب سجلّ الاستبعاد بأسبابه.</td></tr>
+  <tr><td><span class="en">03</span></td><td>يجمّد المجموعة النهائية (<span class="num">29</span> معقّدًا) ويكتب ملفات <span class="en">FASTA</span> <span class="gloss">(صيغة نصية بسيطة لحفظ التسلسل)</span> التي ستُرسَل للنماذج.</td></tr>
+  <tr><td><span class="en">04</span></td><td>ينزّل البنى المرجعية من <span class="en">PDB</span> — أي "ورقة الإجابات".</td></tr>
+  <tr><td><span class="en">05</span></td><td>يحسب من الإحداثيات الحقيقية خصائص السطح البيني: مساحته، وعدد أحماضه، ونسبة الأحماض غير المحلولة، ووجود سكّريات عند السطح، وعدد السلاسل في التجميعة.</td></tr>
+  <tr><td><span class="en">06</span></td><td>يكتب ملفات مهامّ <span class="en">AlphaFold Server</span> بصيغة <span class="en">JSON</span> لذراع <span class="en">AlphaFold 3</span>.</td></tr>
+  <tr><td><span class="en">07</span></td><td>يحدّد المجموعة الفرعية لقياس تغيّر العيّنات بقاعدة ميكانيكية (ترتيب <span class="en">Set A</span> أبجديًا وأخذ كل ثالث)، فلا يكون الاختيار تابعًا للنتائج.</td></tr>
+  <tr><td><span class="en">08</span></td><td>بوّابة سلامة تُشغَّل <em>قبل</em> أي تقييم: تتحقّق من وجود كل ملف متوقّع وتطابق عدد السلاسل، وترفض المرور إن تخطّى هدفٌ بصمت — لأنّ هدفًا ناقصًا لا تلاحظه يتحوّل إلى انحياز اختيار خفيّ.</td></tr>
+  <tr><td><span class="en">09</span></td><td>التقييم نفسه: يحسب <span class="en">DockQ</span> و<span class="en">RMSD</span> و<span class="en">TM-score</span>، ويستخرج أرقام ثقة النموذج (<span class="en">ipTM</span>، <span class="en">pTM</span>، <span class="en">pLDDT</span>، <span class="en">PAE</span>) من مخرجاته.</td></tr>
+  <tr><td><span class="en">10</span></td><td>التحليل الإحصائي المسجَّل مسبقًا بكامله، مع كل الجداول والأشكال وتقرير إحصائي واحد ترجع إليه كل أرقام الورقة.</td></tr>
+  <tr><td><span class="en">11</span></td><td>يعيد التحقّق من كل <span class="en">DOI</span> في قائمة المراجع مقابل <span class="en">Crossref</span>، ويؤشّر أي مسوّدة بحثية صارت منشورة.</td></tr>
+  <tr><td><span class="en">12</span></td><td>يتحقّق أنّ كل رقم مذكور في المخطوطة ما زال مطابقًا لملفات البيانات، وأنّ لا عنصر نائب بقي.</td></tr>
+  <tr><td><span class="en">13</span></td><td>يجلب تاريخ النشر الأوّل لكل مدخل في <span class="en">PDB</span> (<span class="num">182,454</span> مدخلًا)، تمهيدًا لفلترة قاعدة التسلسلات بالتاريخ.</td></tr>
+  <tr><td><span class="en">14a</span></td><td>يبني قواعد تسلسلات مفلترة بالتاريخ ومنزوعة التكرار لكل نافذة تدريب.</td></tr>
+  <tr><td><span class="en">14b</span></td><td>يقيس تماثل كل هدف مع كل نافذة تدريب — وهو مصدر نتيجة القسم ٤-١.</td></tr>
+  <tr><td><span class="en">15</span></td><td>يفصل دقّة الطيّة عن دقّة الترتيب المكاني، ويحمل اختباره الذاتي <span class="en">--self-test</span> داخله.</td></tr>
+  <tr><td><span class="en">16</span></td><td>يولّد جداول <span class="en">LaTeX</span> وخانات الأشكال داخل ملف الورقة، فلا تُكتب أرقام الجداول بيد.</td></tr>
+  <tr><td><span class="en">17</span></td><td>فحص بنيوي لملف <span class="en">LaTeX</span> دون الحاجة إلى مترجم مثبَّت.</td></tr>
+  <tr><td><span class="en">18</span></td><td>يكتب دفتر <span class="en">ColabFold</span> الذي تُشغَّل به الأذرع فعليًا، بترتيب أهداف مقصود لا تجميلي.</td></tr>
+  <tr><td><span class="en">19</span></td><td>يرسم الأشكال الثلاثة التي لا تحتاج أي تنبّؤ: مجموعة البيانات والتسرّب، وقياس التماثل، والتحقّق من قياس الترتيب.</td></tr>
+  <tr><td><span class="en">99</span></td><td>اختبار دخان شامل: يقيّم البنى المرجعية في مواجهة نفسها كأنها "تنبّؤات".</td></tr>
+</table>
+
+<h3>٥-١ الأذرع الخمسة المخطّطة</h3>
+<table class="avoid">
+  <tr><th>الذراع</th><th>الأداة والنموذج</th><th>القوالب</th><th>البذور</th><th>عدد الأهداف</th></tr>
+  <tr><td><span class="en">A1</span></td><td><span class="en">ColabFold</span> / <span class="en">multimer v2.3</span></td><td>مُطفأة</td><td><span class="num">1</span></td><td><span class="num">29</span></td></tr>
+  <tr><td><span class="en">A2</span></td><td><span class="en">ColabFold</span> / <span class="en">multimer v2.2</span></td><td>مُطفأة</td><td><span class="num">1</span></td><td><span class="num">29</span></td></tr>
+  <tr><td><span class="en">A3</span></td><td><span class="en">AlphaFold Server</span> / <span class="en">AlphaFold 3</span></td><td>—</td><td>افتراضي</td><td><span class="num">29</span> — <strong>لم تُشغّل</strong></td></tr>
+  <tr><td><span class="en">T</span></td><td><span class="en">ColabFold</span> / <span class="en">multimer v2.3</span></td><td><strong>مُشغّلة</strong></td><td><span class="num">1</span></td><td><span class="num">10</span></td></tr>
+  <tr><td><span class="en">V</span></td><td><span class="en">ColabFold</span> / <span class="en">multimer v2.3</span></td><td>مُطفأة</td><td><span class="num">5</span></td><td><span class="num">5</span></td></tr>
+</table>
+<p><strong>ذراع <span class="en">A3</span> لم تُشغّل إطلاقًا.</strong> مُدخلات الأهداف التسعة والعشرين جاهزة، لكنّ <span class="en">AlphaFold Server</span> يتطلّب إرسالًا يدويًّا بموافقة بشريّة على الشروط. لذلك أُزيل <span class="en">AlphaFold 3</span> في <span class="num">2026-12-30</span> من عنوان الورقة وملخّصها وكلماتها المفتاحيّة وإسهاماتها وخاتمتها وجدول الأذرع: كلّ نتيجة في الورقة من <span class="en">AlphaFold-Multimer v2.2</span> و<span class="en">v2.3</span> وحدهما. صُمّمت الدراسة بثلاثة نماذج وتُبلّغ عن اثنين.</p>
+<p>وذراع <span class="en">A2</span> ليس ترفًا: هو الضابط الذي يخبرنا كم من الدقّة حفظٌ لا استدلال. وذراع <span class="en">V</span> يقيس تشتّت النتائج بين تشغيلة وأخرى بالإعدادات نفسها، ويُذكر هذا التشتّت كأرضية عدم اليقين تحت كل رقم آخر في الورقة.</p>
+
+<h2>٦. ما أُنجز وما لا يزال يعمل — <span class="en">Status</span></h2>
+
+<div class="box warn">
+<p><strong>الأهمّ بوضوح تامّ: صارت في الورقة الآن نتائج حقيقية، وكلّها مقاسة لا مُقدَّرة.</strong> اكتملت التشغيلة الأساسية وقُيّم <span class="num">18</span> زوجًا من (هدف × ذراع) بأرقام <span class="en">DockQ</span> مقاسة على بنى مرجعية حقيقية، وكُتبت ستّ فقرات نتائج منها. ولم يبقَ سوى <span class="num">5</span> خانات فارغة — الملخّص، و<span class="en">H3</span>، و<span class="en">H6</span>، وتغيّر العيّنات، والخلاصة — وكلّها تنتظر المرحلة الثانية، وتظهر في الورقة عناصر نائبة ظاهرة وصريحة لا أرقامًا مؤقّتة. ولا يحوي أي ملف في مجلد <span class="en">paper/</span> رقمًا مُختلقًا: كل رقم مذكور أعلاه يخرج من <span class="en">results/</span> التي يكتبها سكربت من بيانات حقيقية.</p>
+</div>
+
+<h3>٦-١ ما اكتمل</h3>
+<ul>
+  <li><strong>التصميم مُجمَّد:</strong> الفرضيات والمقاييس والعتبات والاختبارات الإحصائية كلها ثُبّتت قبل أول تنبّؤ. والإضافات الثلاث اللاحقة (<span class="en">H5</span> التماثل، وقياس الترتيب، و<span class="en">H6</span> ذراع القوالب) مسجّلة كمداخل مؤرّخة مع تبرير أنّه لم يكن قد قُيّم أي تنبّؤ وقتها.</li>
+  <li><strong>مجموعة البيانات مبنية ومجمّدة:</strong> <span class="num">29</span> معقّدًا، و<span class="num">11</span> عائلة، وسجلّ استبعاد كامل لكل الـ<span class="num">1,073</span> مرشّحًا.</li>
+  <li><strong>المدخلات جاهزة:</strong> <span class="num">29</span> ملف <span class="en">FASTA</span> لـ<span class="en">ColabFold</span>، وملفات مهامّ <span class="en">AlphaFold Server</span>.</li>
+  <li><strong>قياس التماثل مُنجَز</strong> (القسم ٤-١): <span class="num">7</span> من <span class="num">14</span> في <span class="en">Set A</span>، و<span class="num">15</span> من <span class="num">15</span> في <span class="en">Set B</span>.</li>
+  <li><strong>قياس الترتيب مبنيّ ومُتحقَّق منه</strong> (القسم ٤-٢): الزوايا المطبَّقة استُرجعت إلى <span class="num">0.00°</span>، والانثناءات رُصدت عند كل زاوية.</li>
+  <li><strong>خطّ التقييم مكتوب ومُتحقَّق منه في الاتجاهين:</strong>
+    <ul>
+      <li>تقييم البنية المرجعية في مواجهة نفسها أعطى <span class="en">DockQ</span> = <span class="num">1.000</span>، و<span class="en">TM-score</span> = <span class="num">1.000</span>، و<span class="en">RMSD</span> = <span class="num">0.000</span> أنغستروم.</li>
+      <li>وبإزاحة إحدى السلسلتين <span class="num">0</span> / <span class="num">2</span> / <span class="num">5</span> / <span class="num">15</span> / <span class="num">40</span> أنغستروم، هبط <span class="en">DockQ</span> إلى <span class="num">1.000</span> / <span class="num">0.721</span> / <span class="num">0.366</span> / <span class="num">0.096</span> / <span class="num">0.016</span> — أي أنّ المسطرة تستجيب للخطأ بالاتجاه والمقدار المتوقّعين.</li>
+    </ul>
+  </li>
+  <li><strong>ضبط الجودة:</strong> كل المراجع الـ<span class="num">21</span> تحلّ معرّفاتها <span class="en">DOI</span> مقابل <span class="en">Crossref</span> دون مشكلة واحدة، وكل أرقام مجموعة البيانات الـ<span class="num">20</span> المذكورة في المخطوطة مطابقة لملفات البيانات.</li>
+  <li><strong>المخطوطة:</strong> ملف <span class="en">LaTeX</span> واحد مكتفٍ بذاته، يُترجَم نظيفًا إلى <span class="num">13</span> صفحة، وفيه الآن ستّ فقرات نتائج مكتوبة من أرقام حقيقية، ولم يبقَ سوى <span class="num">5</span> خانات فارغة تنتظر المرحلة الثانية.</li>
+</ul>
+
+<h3>٦-٢ ما اكتمل فعلًا — وأوّل أرقام حقيقية</h3>
+<p><strong>انتقل التشغيل من <span class="en">Colab</span> إلى <span class="en">Kaggle</span>.</strong> السبب عملي بحت: تمنح <span class="en">Kaggle</span>
+بطاقتَي <span class="en">Tesla T4</span> معًا بدل واحدة، وتُشغّل الدفتر على خوادمها فعليًا في الخلفية، فلا تنتهي
+الجلسة بإغلاق المتصفّح أو بخمول المستخدم. وقد استُنفدت حصّة <span class="en">Colab</span> اليومية بعد ثلاث محاولات
+لم يكتمل فيها سوى هدف واحد.</p>
+
+<p><strong>اكتملت التشغيلة الأساسية في <span class="num">2.68</span> ساعة</strong>، وشملت الذراعين معًا:
+<span class="en">A1</span> (<span class="en">AlphaFold-Multimer v2.3</span>) و<span class="en">A2</span> (<span class="en">v2.2</span>)، بالقوالب مُطفأة، نموذج واحد لكل
+هدف. وأنجزت كل ذراع <strong><span class="num">9</span> من <span class="num">10</span></strong> من أهداف <span class="en">Set A</span> الأساسية.</p>
+
+<p><strong>الهدف العاشر <span class="en">10RJ</span> سقط في الذراعين معًا</strong>، ولم يسقط لأنّ النموذج أخطأ، بل لأنّ
+ذاكرة البطاقة لم تكفِ: هذا المعقّد طوله <span class="num">1776</span> حمضًا أمينيًا، وطلب التنبّؤ تخصيص
+<span class="num">10.49</span> جيبي بايت دفعةً واحدة على بطاقة سعتها <span class="num">15</span> جيجابايت، فتوقّف قبل إنتاج أي بنية.
+وقد سُجّل ذلك صراحةً في <span class="en">data/not_attempted.csv</span> بوصفه <strong>فشل حوسبة لا فشل تنبّؤ</strong> —
+والتمييز هنا جوهري: إحدى فرضيّاتنا (<span class="en">H4</span>) تتوقّع أنّ المعقّدات الكبيرة هي الأسوأ نمذجةً، ولو
+احتسبنا <span class="en">10RJ</span> فشلًا لصار غياب الذاكرة دليلًا زائفًا على الفرضية. ولأنّ السقوط وقع في
+الذراعين بالتساوي، بقيت المقارنة المزدوجة متوازنة عند <span class="num">9</span> أهداف.</p>
+
+<p><strong>وهكذا صارت هناك قيم <span class="en">DockQ</span> مقاسة على تنبّؤات حقيقية لأوّل مرة:</strong>
+الوسيط <span class="num">0.046</span> للإصدار <span class="en">v2.2</span> و<span class="num">0.104</span> للإصدار <span class="en">v2.3</span>؛ ونسبة النجاح
+(<span class="en">DockQ</span> ≥ <span class="num">0.23</span>) <span class="num">3</span> من <span class="num">9</span> مقابل <span class="num">4</span> من <span class="num">9</span>. أي أنّ المعقّد الوسيط
+<strong>يفشل</strong> عند السطح البيني، مع نجاحات قليلة قريبة من الحلّ التام (الهدف <span class="en">7MRS</span>
+بلغ <span class="num">0.88</span> في الذراعين).</p>
+
+<h3>٦-٣ النتيجة الرئيسية بلغة بسيطة</h3>
+<p>أوضح إشارة في البيانات هي: <strong>كل سلسلة بروتينية مطويّة صحيحًا، لكنّها موضوعة في المكان
+أو الزاوية الخطأ بالنسبة لجارتها.</strong></p>
+<p>تخيّل قطعتين من أحجية رُسمتا رسمًا متقنًا، ثم رُكّبتا ملتويتين. هذا بالضبط ما تقوله الأرقام:
+وسيط <span class="en">TM-score</span> لكل سلسلة على حدة <span class="num">0.934</span> في <span class="en">v2.2</span> و<span class="num">0.876</span> في <span class="en">v2.3</span>
+(والقيمة فوق <span class="num">0.70</span> تعني طيّةً صحيحة)، بينما وسيط خطأ الدوران بين السلسلتين
+<span class="num">38.1</span>° و<span class="num">41.7</span>° على التوالي. وبصيغة أصرح: <strong>في <span class="num">8</span> من <span class="num">9</span> أهداف كانت كل
+السلاسل مطويّة صحيحًا، ومع ذلك <span class="num">5</span> منها موضوعة بخطأ يتجاوز <span class="num">30</span>°.</strong></p>
+<p>وللتأكّد أنّ هذا ليس خدعة في أداة القياس، قسنا الخطأ على مقاسات متدرّجة: نوافذ من <span class="num">50</span> حمضًا
+أمينيًا تنطبق بخطأ <span class="num">0.61</span> أنغستروم، ونوافذ <span class="num">100</span> بخطأ <span class="num">0.85</span>، ونوافذ <span class="num">200</span> بخطأ
+<span class="num">1.29</span>، والسلسلة كاملةً <span class="num">1.75</span>. أي أنّ الشكل المحلّي سليم، والخطأ يتراكم كلّما اتّسع
+المدى — وهذه بصمة «قطع صحيحة رُكّبت بزاوية خاطئة»، لا بصمة «بنية محلّية خاطئة».</p>
+
+<h3>٦-٤ ما تبقّى، ولماذا</h3>
+<p><strong>التجربة الأهمّ لم تُجرَ بعد.</strong> سؤال التسرّب (<span class="en">H3</span>) يحتاج أهدافًا نُشرت بين
+<span class="en">2018-05-01</span> و<span class="en">2021-09-30</span>: رآها <span class="en">v2.3</span> في تدريبه ولم يرَها <span class="en">v2.2</span>. ومجموعة
+<span class="en">Set A</span> لا تحتوي أيًّا منها بحكم تصميمها، فكل هذه الأهداف في <span class="en">Set B</span>. لذلك عادت خانة
+المقارنة فارغة (<span class="num">0</span> أهداف).</p>
+<p>لكنّ التشغيلة الأساسية أعطت <strong>الضابط</strong> الذي تحتاجه التجربة: الفرق في <span class="en">DockQ</span>
+بين <span class="en">v2.3</span> و<span class="en">v2.2</span> على الأهداف الخالية من التسرّب للاثنين معًا هو
+<span class="num">0.005</span> [<span class="num">-0.011</span>، <span class="num">0.029</span>] — أي <strong>لا أفضلية تقريبًا حين لا يكون أيٌّ منهما قد
+رأى الإجابة</strong>. فإذا ظهرت أفضلية لـ<span class="en">v2.3</span> في <span class="en">Set B</span>، صار من العسير تفسيرها بغير
+الحفظ. والمرحلة الثانية (<span class="en">Set B</span> وذراع <span class="en">T</span> للقوالب وذراع <span class="en">V</span> للبذور الخمس) قيد
+التشغيل الآن.</p>
+
+<h3>٦-٥ أخطاء وُجدت وأُصلحت (وهذا جزء من العمل لا هامشه)</h3>
+<p>البرمجة التي تُنتج أرقامًا لورقة علمية يجب أن تُختبَر كما يُختبَر أي جهاز قياس. وهذه أخطاء
+حقيقية وُجدت وأُصلحت، بعضها كان سيُفسد النتائج لو مرّ:</p>
+<ul>
+  <li><strong>الأخطر على الإطلاق:</strong> كان التقييم يقارن نموذجًا من سلسلتين بالتجميعة البيولوجية
+  كاملةً، وقد تبلغ ثماني سلاسل. ولأنّ المقياس يُعاير على طول المرجع، كان سقف <span class="en">TM-score</span>
+  محكومًا بالنسبة بين عدد السلاسل مهما كان النموذج جيّدًا. والنتيجة أنّ الأهداف ذات التجميعات
+  الكبيرة وحدها ظهرت بأسوأ دقّة — <strong>وهي بالضبط ما تتوقّعه الفرضية <span class="en">H4</span></strong>. أي أنّ
+  الخطأ كان <em>يُجمّل</em> فرضية مُسجَّلة مسبقًا بدليل مصطنع. بعد الإصلاح: <span class="en">7ZA3</span> من
+  <span class="num">0.165</span> إلى <span class="num">0.579</span>، و<span class="en">9N4T</span> من <span class="num">0.177</span> إلى <span class="num">0.529</span>، و<span class="en">8G81</span> من
+  <span class="num">0.417</span> إلى <span class="num">0.778</span>. ولم تتغيّر قيمة <span class="en">DockQ</span> واحدة، لأنّها تُقاس على التجميعة
+  كاملةً عمدًا كما تنصّ وثيقة التسجيل المسبق.</li>
+  <li><strong>بوّابة التسليم نفسها كانت معطوبة:</strong> عدّاد الخانات الفارغة كان ينقص واحدًا دائمًا،
+  فلو بقيت خانة واحدة غير مملوءة لأعلن «صفر» وسمح بتسليم ورقة فيها فراغ ظاهر.</li>
+  <li><strong>مقياس موعود وغير محسوب:</strong> تعد الورقة بحساب <span class="en">pDockQ2</span>، ولم يكن السكربت
+  يستخرجه أصلًا من ملفات الثقة، فلا عمود يُحسب منه. أُضيف هو و<span class="en">ipSAE</span>.</li>
+  <li><strong>المراقِب أعلن نجاحًا كاذبًا:</strong> كان يحكم بانتهاء التشغيلة بالبحث عن كلمة
+  «<span class="en">error</span>» في الردّ، فجاء عطل شبكة يحمل الكلمة نفسها، فأعلن أنّ المرحلة الثانية انتهت وهي
+  ما زالت في الطابور. صار الحكم الآن على حالة التشغيل المُستخرَجة وحدها، وأي ردّ غير مفهوم
+  يعني «أعد السؤال لاحقًا» لا «نجحت».</li>
+  <li><strong>سبب سقوط <span class="en">10RJ</span> جزئيًا خطأ منّا:</strong> كان الدفتر يضبط إعدادين متناقضين معًا،
+  أحدهما يسمح بتجاوز سعة البطاقة إلى ذاكرة الجهاز والآخر يمنعه عمليًا. أُزيل المتناقض، فصار
+  لـ<span class="en">10RJ</span> حظّ حقيقي في ذراعَي <span class="en">T</span> و<span class="en">V</span>.</li>
+</ul>
+
+<div class="box">
+<p><strong>القواعد الثلاث التي يجري عليها المشروع كلّه:</strong></p>
+<ol>
+  <li><strong>لا رقم مُختلق.</strong> كل رقم في الورقة يخرج من ملف أنتجه سكربت، والسكربت <span class="en">12</span> يفرض ذلك آليًا.</li>
+  <li><strong>كل مرجع متحقَّق منه.</strong> <span class="en">DOI</span> أو <span class="en">PMID</span> مؤكَّد عبر السكربت <span class="en">11</span>، والمسوّدات البحثية مُعلَّمة بوصفها مسوّدات.</li>
+  <li><strong>التسرّب هو التجربة، لا تحفّظ في الهامش.</strong> تقسيم بتاريخ النشر مقابل تاريخ القطع المعلن لكل نموذج، مع إطفاء القوالب؛ والفرق بين <span class="en">v2.2</span> و<span class="en">v2.3</span> كتجربة طبيعية لقياس الحفظ؛ وقياس التماثل مع كل نافذة تدريب قياسًا مباشرًا — لأنّ تاريخ النشر وحده لا يثبت إلا غياب تلك البنية بعينها، لا أنّ المعقّد لم يُرَ من قبل.</li>
+</ol>
+</div>
+
+<p class="foot">هذا الشرح مبنيّ بالكامل على ملفات المشروع نفسها: <span class="en">PREREGISTRATION.md</span>، <span class="en">PROTOCOL_RUNS.md</span>، <span class="en">QC_AND_SUBMISSION.md</span>، <span class="en">README.md</span>، <span class="en">paper/tex/paper.tex</span>، و<span class="en">data/</span>. ولم يُضَف فيه رقم لا يرد في تلك الملفات.</p>
+
+</body>
+</html>
