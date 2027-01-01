@@ -1474,3 +1474,29 @@ now says so instead of printing a clean zero.
 exit 0 (paper: 2 markers), `11` 0, `12` 0, `17` 0, `17 --submission-ready` **1** on
 three markers: the DOI twice (the live one and the one in the inactive structured
 abstract) and the funding statement.
+
+## 2027-01-01 — Repository URL in Data and Code Availability
+
+The code is now public at
+`https://github.com/Ahmed-Saber-Mohammed/alphafold-neuronal-benchmark`, so the
+availability section names it. The DOI marker stays: a GitHub branch can be
+force-pushed or the repository deleted, so it is not a citable archive. The
+section now names both — the archive for citing, the repository for reading —
+and the archive is also where the 3.6 GB of predicted structures live, since
+they are too large for git and are untracked there.
+
+Three typesetting attempts, recorded because the first two were wrong:
+`\url` alone overflowed the column by 9 pt; `xurl` fixed the overflow but
+justified the line by letter-spacing the URL into "h t t p s : / / g i t h u b";
+`needspace` did not move the section, because `\Needspace` measures the page and
+this is a two-column layout. What worked was `sloppypar`, which keeps hyperref's
+break points at the slashes and absorbs the slack in word spaces, plus moving the
+URL to the section's last sentence so it no longer straddled the page break —
+page 8 had ended "are at https://github." with the rest on page 9.
+
+Also fixed: the CRediT role list had been wrapped in `\begin{raggedright}`, which
+compiled but never took effect, leaving a 9 pt overflow. A grouped `{\raggedright
+... \par}` does work. The paper now has no overfull box that is not the class's own.
+
+**State:** 10 pages, gates `11`/`12`/`17` exit 0, `22` exit 0 with 2 markers
+(the DOI and the funding statement).

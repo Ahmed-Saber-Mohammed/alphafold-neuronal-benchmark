@@ -55,6 +55,8 @@
 %% Four lists in the paper and two in the supplement read that way.
 \setlist{labelsep=0.4em}
 
+
+
 %% ---- how much of a page may be float ---------------------------------------
 %% The class ships with totalnumber 10, topnumber 5 and textfraction .06, which
 %% is a licence to put almost anything anywhere. Combined with the "!" that used
@@ -1090,13 +1092,24 @@ changes.
 
 \section*{Data and Code Availability}
 
+\begin{sloppypar}
 All scripts, the frozen pre-registration with its dated deviations, the complete
 exclusion log for all 1{,}073 screened candidates, the benchmark set, the computed
 interface features, the training-window homology measurement and the arrangement-error
-measurement with its self-tests are released at \awaiting{data repository DOI}. Reference structures are from the RCSB PDB
+%% Two locations, deliberately, because they are not interchangeable. The GitHub
+%% repository is where the code is read and where issues are raised, but a branch
+%% can be force-pushed or the repository deleted, so it is not citable. The archive
+%% is the frozen, versioned copy a reader five years from now can still resolve,
+%% and it is also where the 3.6 GB of predicted structures live -- those are too
+%% large for git and are deliberately untracked there.
+measurement with its self-tests are archived together with the predicted
+structures at \awaiting{data repository DOI}. Reference structures are from the RCSB PDB
 under their accession codes. Predictions are produced with ColabFold using the exact settings in
 Section~\ref{subsec:protocol}. The prepared AlphaFold Server inputs for the unrun
-AlphaFold~3 arm are released alongside them.
+AlphaFold~3 arm are released alongside them. The working repository, where the
+code is browsed and issues are raised, is at
+\url{https://github.com/Ahmed-Saber-Mohammed/alphafold-neuronal-benchmark}.
+\end{sloppypar}
 
 \section*{Author Contributions}
 
@@ -1129,13 +1142,12 @@ manuscript and accept responsibility for it.
 
 \smallskip
 \noindent
-\begin{raggedright}
+{\raggedright
 \textbf{Ahmed Saber Mohammed Yousef:} Conceptualization; Methodology; Software;
 Validation; Formal analysis; Investigation; Data curation; Visualization;
 Writing~-- original draft.\\[2pt]
 \textbf{Amena Mahmoud:} Conceptualization; Formal analysis; Supervision;
-Writing~-- review \& editing.
-\end{raggedright}
+Writing~-- review \& editing.\par}
 
 \section*{Funding}
 
