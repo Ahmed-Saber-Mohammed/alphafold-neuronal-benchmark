@@ -1,0 +1,29 @@
+{
+  "title": "Data and code for: A Leakage-Controlled Benchmark of AlphaFold-Multimer on Neuronal Extracellular Recognition Complexes",
+  "upload_type": "dataset",
+  "creators": [
+    {
+      "name": "Ahmed Saber Mohammed Yousef",
+      "affiliation": "Department of Bioinformatics, Egypt-Japan University of Science and Technology (E-JUST), New Borg El-Arab City, Alexandria 21934, Egypt"
+    },
+    {
+      "name": "Amena Mahmoud",
+      "affiliation": "Department of Bioinformatics, Egypt-Japan University of Science and Technology (E-JUST), New Borg El-Arab City, Alexandria 21934, Egypt"
+    }
+  ],
+  "description": "Analysis code, the frozen pre-registration, the complete exclusion log for all 1,073 screened candidates, the 29-complex benchmark set, the computed interface features, the training-window homology measurement, the arrangement-error measurement with its self-tests, and the prepared AlphaFold Server inputs for the AlphaFold 3 arm that was not run. See README.md in this record.",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "AlphaFold",
+    "AlphaFold-Multimer",
+    "protein complex prediction",
+    "benchmark",
+    "data leakage",
+    "DockQ",
+    "axon guidance",
+    "synaptic adhesion",
+    "structural bioinformatics",
+    "pre-registration",
+    "reproducibility"
+  ]
+}

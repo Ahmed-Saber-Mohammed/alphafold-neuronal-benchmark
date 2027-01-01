@@ -185,7 +185,15 @@ def main() -> int:
                      "synaptic adhesion", "structural bioinformatics",
                      "pre-registration", "reproducibility"],
     }
-    (OUT / ".zenodo.json").write_text(json.dumps(meta, indent=2) + "\n")
+    # Written twice, on purpose. Zenodo reads .zenodo.json from the ROOT of the
+    # archived snapshot, and what it archives is the GitHub repository, so the
+    # root copy is the one that actually pre-fills the record -- it is tracked in
+    # git. The deposit/ copy travels with the manually uploaded files. Generating
+    # both from this one dict is what stops them drifting apart; never hand-edit
+    # either, edit paper/authors.json or this script and re-run.
+    blob = json.dumps(meta, indent=2) + "\n"
+    (OUT / ".zenodo.json").write_text(blob)
+    (ROOT / ".zenodo.json").write_text(blob)
 
     lines = [
         "# Data and code for the leakage-controlled AlphaFold-Multimer benchmark",
