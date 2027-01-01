@@ -475,14 +475,20 @@ Rebuild the Arabic explainer after editing `paper/EXPLAINER_AR.html`:
    already have one; each author must create their own. If you later want it in
    the Zenodo metadata, add an `orcid` key per author in `paper/authors.json` —
    `scripts/23_make_deposit.py` reads it and omits the field while it is absent.
-6. **The Zenodo deposit — the one hard blocker.** `scripts/23_make_deposit.py`
-   assembles `deposit/` with everything the Data and Code Availability section
-   names, a README written from that section's own wording, and `.zenodo.json`.
-   The 1,598 prediction files (3.6 GB) are listed in
-   `deposit/PREDICTIONS_MANIFEST.csv` rather than copied — this machine has had
-   under 2 GB free throughout. What remains is creating the record and minting
-   the DOI, which needs an account in the authors' names and publishes their data
-   under it. Then replace `\awaiting{data repository DOI}` in `paper/tex/paper.tex`.
+6. **Archive deposit — declined 2027-01-01.** The author decided against
+   depositing to Zenodo or any archive for now. The availability section therefore
+   names the public GitHub repository, which is real and resolvable, and states
+   plainly that the 1,598 predicted structure files (3.6 GB) are too large to
+   distribute with the code and are available from the authors on request. No
+   placeholder remains anywhere in the paper.
+   **Before journal submission, check this is acceptable:** a growing number of
+   journals no longer accept on-request availability for primary data, and a
+   GitHub URL is not a citable archive — a branch can be force-pushed and a
+   repository deleted. If the target journal requires a DOI,
+   `scripts/23_make_deposit.py` assembles the package and
+   `deposit/PREDICTIONS_MANIFEST.csv` lists every prediction file to upload; an
+   unpublished v1.0.0 draft release is already waiting on GitHub for that purpose.
+
 7. **Target journal / venue.** Formatted for *Bioinformatics* (OUP class,
    author-year citations) on 2026-12-30, but the venue is not confirmed and the
    paper has not been checked against its current author guidelines.
