@@ -468,11 +468,14 @@ Rebuild the Arabic explainer after editing `paper/EXPLAINER_AR.html`:
    grant from any funding agency in the public, commercial, or not-for-profit
    sectors" — is a factual claim about grants that only the authors can make.
    Replace the marker with the grant numbers, or with that sentence.
-5. **ORCID iDs.** Required at submission; none is recorded for either author.
-   An ORCID identifies a specific person, so a guessed one credits the work to
-   somebody else. Add them to `paper/authors.json` as an `orcid` key per author —
-   `scripts/23_make_deposit.py` already picks the key up for the deposit metadata
-   and omits it while it is absent.
+5. **ORCID iDs — not a manuscript item.** Checked 2027-01-01: "orcid" appears
+   nowhere in `paper.tex` or `authors.json`, and the OUP class defines no
+   `\orcid` command. It is collected by the submission system's author form, not
+   from the manuscript file, so nothing here is blocked on it and it does not
+   belong with the `\awaiting` markers. Register free at orcid.org if you do not
+   already have one; each author must create their own. If you later want it in
+   the Zenodo metadata, add an `orcid` key per author in `paper/authors.json` —
+   `scripts/23_make_deposit.py` reads it and omits the field while it is absent.
 6. **The Zenodo deposit — the one hard blocker.** `scripts/23_make_deposit.py`
    assembles `deposit/` with everything the Data and Code Availability section
    names, a README written from that section's own wording, and `.zenodo.json`.
