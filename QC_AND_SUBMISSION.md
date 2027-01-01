@@ -1500,3 +1500,21 @@ compiled but never took effect, leaving a 9 pt overflow. A grouped `{\raggedrigh
 
 **State:** 10 pages, gates `11`/`12`/`17` exit 0, `22` exit 0 with 2 markers
 (the DOI and the funding statement).
+
+## 2027-01-01 — Funding statement filled
+
+The authors confirmed the work was unfunded. The Funding section now reads
+"This research received no specific grant from any funding agency in the public,
+commercial, or not-for-profit sectors" — the standard wording, written only once
+they said so, because it is a factual claim about grants and not a formality.
+If a departmental allocation, studentship or compute credit is identified later,
+it has to be declared there instead.
+
+ORCID was removed from the blocking list the same day. Checked: "orcid" appears
+nowhere in `paper.tex` or `authors.json`, and the OUP class defines no `\orcid`
+command. It is collected by the submission system's author form, not from the
+manuscript, so it never belonged beside the `\awaiting` markers.
+
+**State:** one marker left, the data repository DOI, in the live availability
+section and again in the inactive structured-abstract branch. Gates `11`/`12`/`17`
+exit 0; `17 --submission-ready` exits 1 on that one marker. 10 pages.
